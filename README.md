@@ -47,6 +47,7 @@ These are the versions used, with the date each was released:
 | C++ (g++)                 | 15.2.0  | 2025-08-08 |
 | C# (.NET)                 | 10.0.16 | 2026-12-08 |
 | Crystal                   | 1.22.3  | 2026-11-13 |
+| Dart                      | 3.14.5  | 2026-12-22 |
 | Elixir                    | 1.20.5  | 2026-10-29 |
 | Erlang/OTP (runs Elixir)  | 29.2.1  | 2026-12-21 |
 | Go                        | 1.26.1  | 2026-03-06 |
@@ -66,11 +67,12 @@ languages can still make use of several cores on their own, for example by runni
 garbage collection or background compilation on other threads (the JVM, .NET,
 Node.js and Go), so a result is not guaranteed to come from a single core.  For most
 languages the code was executed 5 times and the figure reported is the
-mean.  For the programs that run a warm-up phase (Java, C# and Scala) the
+mean.  For the programs that run a warm-up phase (Java, C#, Dart and Scala) the
 search is repeated many times and the figure is the steady-state mean after
 warm-up: for Java (Spring) and C# the mean of the last 5 of 30 runs; for pure Java
 the program's own average of 10 runs after 30 warm-up runs; for Scala the mean of 5
-runs after 30 warm-up runs.  Ruby runs the search 20 times and the figure is the
+runs after 30 warm-up runs; for Dart (run with `dart run`) the mean of the last
+20 of 30 runs.  Ruby runs the search 20 times and the figure is the
 mean of all 20.  The first run in a process is usually a little slower than
 the rest while the CPU speeds up.
 
@@ -94,6 +96,7 @@ tokei, for the December 2026 run.  The same data as a table, fastest first:
 | Language        | Speed (ms) | Lines of code |
 |-----------------|-----------:|--------------:|
 | C++             |        2.5 |           217 |
+| Dart            |        9.1 |           114 |
 | C#              |       12.6 |           130 |
 | Crystal         |       13.1 |           101 |
 | Scala           |       13.4 |            90 |
@@ -119,7 +122,7 @@ a single line of code to achieve the same result.  See below for more details.
 Overall execution speed now falls into four clusters:
 
 - C++ way out ahead at around 2.5ms
-- A fast group between 12 and 14ms: C#, Crystal, Scala and Typescript
+- A fast group between 9 and 14ms: Dart, C#, Crystal, Scala and Typescript
 - A middle group between 28 and 43ms: pure Java, Rust, Go, Elixir, Haskell and Java (Spring)
 - Ruby and Python right at the back, at 62 and 75ms
 
@@ -549,6 +552,45 @@ Contras:
 - borrow mechanism difficult to understand. Time won in debugging bad code, is probably at least in
   parts absorbed trying to understand compile-time errors
 
+## Dart
+
+Dart is Google's language, best known as the language of Flutter.  It is statically typed with
+a C-style syntax, garbage collected, and has sound null safety.  The implementation, which was
+contributed in a pull request, is in [dart](dart) as a single file, `hamiltonian.dart`.  It uses
+the same structure as the others: a `HashSet` for visited states, a `Queue` for the journey,
+and a recursive search with backtracking.  It declares the graph with untyped `var`, so
+those maps are dynamically typed and the compiler cannot check them.  It builds and runs on
+Dart 3.14 without changes.
+
+```console
+# cd dart
+# dart run hamiltonian.dart
+Starting at:wdc
+Duration: 0:00:00.026367     wdc->md->wv->ky->tn->va->nc->sc->ga->fl->al->ms->la->ar->mo->ia->mn->wi->il->in->mi->oh->pa->de->nj->ny->ct->ri->ma->vt->nh->me
+Duration: 0:00:00.013032     wdc->md->wv->ky->tn->va->nc->sc->ga->fl->al->ms->la->ar->mo->ia->mn->wi->il->in->mi->oh->pa->de->nj->ny->ct->ri->ma->vt->nh->me
+...
+Duration: 0:00:00.009585     wdc->md->wv->ky->tn->va->nc->sc->ga->fl->al->ms->la->ar->mo->ia->mn->wi->il->in->mi->oh->pa->de->nj->ny->ct->ri->ma->vt->nh->me
+```
+
+`dart run` uses the JIT compiler, which, like Java and .NET, gets faster as the search is repeated, so
+the reported figure is the mean of the last 20 of 30 runs.  Compiling ahead of time with
+`dart compile exe` gives a standalone binary, but its steady-state speed was slower in my
+measurements, at about 12.1ms.
+
+Dart is surprisingly fast, beating all other languages except C++ once it got to steady state. As this
+was a PR and I didn't learn Dart or code the example, difficult for me to judge the expressiveness of
+the language. The code does look clean and well structured. As the language is backed by Google, this
+does give it some strength. However, as it's not much faster than Typescript I would probably choose
+Typescript in preference given its much wider adoption.
+
+Pros:
+- Pretty fast
+- Overall, reasonable syntax with ability to be strict with types
+- Good toolchain
+
+Contras:
+- Google's commitment is heavily dependent on their continued support for Flutter
+
 ## Haskell
 
 
@@ -629,5 +671,5 @@ Everything else being equal, I would probably choose typescript to implement a c
 Any benchmark is inherently flawed.  They provide indications rather than
 definite answers.  I still think this is a useful comparison.
 
-C#, Rust, Haskell and Scala have now been added alongside the original languages.
+C#, Rust, Haskell, Scala and Dart have now been added alongside the original languages.
 
