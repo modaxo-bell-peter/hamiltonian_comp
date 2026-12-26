@@ -19,7 +19,7 @@ class Hamiltonian {
       if (states_to_visit.indexOf(state)<0) {
         this.graph.delete(state);
       } else {
-        let neighbours = this.graph.get(state).filter(state => states_to_visit.indexOf(state) >= 0);
+        let neighbours = this.graph.get(state)!.filter(state => states_to_visit.indexOf(state) >= 0);
         this.graph.set(state, neighbours);
       }
     }
@@ -32,7 +32,7 @@ class Hamiltonian {
 			for(var neighbour of neighbours) {
 				if (this.graph.get(neighbour) == null) {
 					console.log(`no graph entry for ${neighbour}`);
-				} else if (this.graph.get(neighbour).indexOf(state)<0) {
+				} else if (this.graph.get(neighbour)!.indexOf(state)<0) {
 					console.log(`${state} -> ${neighbour} exists, but not ${neighbour} -> ${state}`);
 				}
 			}
@@ -55,7 +55,7 @@ class Hamiltonian {
 			console.log(this.journey.join('-> '));
 			return true;
 		} else {
-			for(var neighbour of this.graph.get(current)) {
+			for(var neighbour of this.graph.get(current)!) {
 				// Go through each of the neighbours, and check to see if they are still to be visited
 				if(this.journey.indexOf(neighbour)<0) {
 					if (this.find_hamiltonian_recursively(neighbour)) {
@@ -130,6 +130,6 @@ let eastern_states = [ "mn", "ia", "mo", "ar", "la", "wi", "il", "tn", "ms", "mi
 for(var i=0; i<5; i++){
 	var h = new Hamiltonian(usa, eastern_states);
 	console.time('hamiltonian');
-	h.find_hamiltonian('ri');
+	h.find_hamiltonian('wdc');
 	console.timeEnd('hamiltonian');
 }

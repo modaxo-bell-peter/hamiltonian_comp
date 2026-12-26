@@ -32,3 +32,20 @@ zig/.zig-cache/
 
 # JetBrains IDE
 .idea/
+
+# Haskell build artefacts
+haskell/hamiltonian
+haskell/*.hi
+haskell/*.o
+haskell/.ghc.environment.*
+
+# Compiled Scala/Java classes
+*.class
+
+# Rust / Erlang artefacts
+rust/hamiltonian/target/
+erl_crash.dump
+
+# scala-cli
+scala/src/.bsp/
+scala/src/.scala-build/

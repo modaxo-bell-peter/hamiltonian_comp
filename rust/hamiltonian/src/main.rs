@@ -118,9 +118,9 @@ fn main() {
                 "de", "md", "wdc"];
     graph.reduce(easter.iter().map(|x| x.to_string()).collect());
     let args: Vec<String> = env::args().collect();
-    let start = if args.is_empty() {  "wdc" }  else { &args[0] };
+    let start = args.get(1).map(String::as_str).unwrap_or("wdc");
     let now = Instant::now();
-    let path = graph.find_hamiltonian("ri");
+    let path = graph.find_hamiltonian(start);
     println!("found path: {:?}", path);
     println!("{}us", now.elapsed().as_micros());
 }

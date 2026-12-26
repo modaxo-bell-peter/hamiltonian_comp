@@ -15,7 +15,7 @@ func main() {
 		}
 
 		start := time.Now()
-		find_hamiltonian_recursively("ri", make([]string, 0), unvisited)
+		find_hamiltonian_recursively("wdc", make([]string, 0), unvisited)
 		fmt.Printf("Time to search for hamiltonian %s", time.Since(start))
   }
 }

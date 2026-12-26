@@ -68,7 +68,7 @@ def clean_usa():
 
 
 def find_hamiltonian():
-    if not hamiltonian_recursively('ri'):
+    if not hamiltonian_recursively('wdc'):
         print('Could not find hamiltonian path.')
 
 

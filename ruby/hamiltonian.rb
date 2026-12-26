@@ -124,6 +124,6 @@ end
 Benchmark.bm do |bm|
   20.times do
     trip1 = Hamiltonian.new( usa, eastern_half )
-    bm.report("find hamiltonian"){ trip1.find_hamiltonian( :ri ) }
+    bm.report("find hamiltonian"){ trip1.find_hamiltonian( :wdc ) }
   end
 end
