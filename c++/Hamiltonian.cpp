@@ -256,7 +256,7 @@ int main(int argc, char* argv[])
 
 			auto end = std::chrono::high_resolution_clock::now();
 
-			std::cout << "(" << std::chrono::duration_cast<std::chrono::nanoseconds>(end - begin).count() / 1000000 << "ms)" << std::endl;
+			std::cout << "(" << std::chrono::duration_cast<std::chrono::microseconds>(end - begin).count() / 1000.0 << "ms)" << std::endl;
 		}
 		else
 		{
