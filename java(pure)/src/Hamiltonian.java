@@ -1,4 +1,5 @@
 import java.util.*;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 public class Hamiltonian {
@@ -10,57 +11,66 @@ public class Hamiltonian {
     private Map<String, List<String>> graph = new HashMap<>();
 
     public static void main(String[] args) {
-        for (int i=0; i<30; ++i) {
+        for (int i = 0; i < 30; ++i) {
             Hamiltonian h = new Hamiltonian();
-            long start = Calendar.getInstance().getTimeInMillis();
             h.findHamiltonian("wdc");
-            long end = Calendar.getInstance().getTimeInMillis();
-            System.out.println("\nDuration: " + (end - start) + "ms");
-            }
+            System.out.println();
+        }
+        long sum = 0;
+        int count = 10;
+        String st = args.length == 0 ? "wdc" : args[0];
+        for (int i = 0; i < count; ++i) {
+            Hamiltonian h = new Hamiltonian();
+            long start = System.nanoTime();
+            h.findHamiltonian(st);
+            System.out.println();
+            sum += System.nanoTime() - start;
+        }
+        System.out.println("average: " + TimeUnit.NANOSECONDS.toMillis(sum / count) + "ms");
     }
 
     public Hamiltonian() {
         initialiseStates();
         this.graph.putAll(usa);
         this.reduceGraph(easternStates);
-        this.checkGraph();
+//        this.checkGraph();
     }
 
-    private void reduceGraph(List<String> statesToVisit){
+    private void reduceGraph(List<String> statesToVisit) {
         Map<String, List<String>> reducedGraph = new HashMap<>();
-        for(String state : this.graph.keySet()) {
+        for (String state : this.graph.keySet()) {
             if (statesToVisit.indexOf(state) >= 0) {
                 List<String> neighbours = this.graph.get(state).stream().filter(
-                    s -> statesToVisit.indexOf(s) >= 0).collect(Collectors.toList());
+                        s -> statesToVisit.indexOf(s) >= 0).collect(Collectors.toList());
                 reducedGraph.put(state, neighbours);
             }
         }
-    this.graph = reducedGraph;
+        this.graph = reducedGraph;
     }
+//
+//    private void checkGraph() {
+//        for (Map.Entry<String, List<String>> entry : this.graph.entrySet()) {
+//            for (String neighbour : entry.getValue()) {
+//                if (this.graph.get(neighbour) == null) {
+//                    System.out.println("No graph entry for " + neighbour);
+//                } else if (this.graph.get(neighbour).indexOf(entry.getKey()) < 0) {
+//                    System.out.println(entry.getKey() + " -> " + neighbour + " exists, but not " + neighbour + " -> " + entry.getKey());
+//                }
+//            }
+//        }
+//    }
 
-    private void checkGraph() {
-        for (Map.Entry<String, List<String>> entry : this.graph.entrySet()) {
-            for (String neighbour : entry.getValue()) {
-                if (this.graph.get(neighbour) == null) {
-                    System.out.println("No graph entry for " + neighbour);
-                } else if (this.graph.get(neighbour).indexOf(entry.getKey()) < 0){
-                    System.out.println(entry.getKey() + " -> " + neighbour + " exists, but not " + neighbour + " -> " + entry.getKey());
-                }
-            }
-        }
-    }
-
-    private void findHamiltonian(String start){
+    private void findHamiltonian(String start) {
         if (!this.findHamiltoniamRecursively(start)) {
             System.out.println("No hamiltonian path found.");
         }
     }
 
-    private boolean findHamiltoniamRecursively(String current){
+    private boolean findHamiltoniamRecursively(String current) {
         journey.add(current);
 
-        if(journey.size() == graph.size()){
-            for(String state : journey){
+        if (journey.size() == graph.size()) {
+            for (String state : journey) {
                 System.out.print(state + "->");
             }
             return true;
@@ -74,7 +84,7 @@ public class Hamiltonian {
             }
         }
 
-        journey.remove(journey.size()-1);
+        journey.remove(journey.size() - 1);
         return false;
     }
 

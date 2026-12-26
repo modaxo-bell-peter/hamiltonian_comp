@@ -19,14 +19,15 @@ namespace hamiltonian
         }
 
         private void ReduceGraph() {
-            foreach (var (state, neighbours) in _usa) {
-                if (((IList) _easternStates).Contains(state)) {
-                    neighbours.RemoveAll(neighbour => !((IList) _easternStates).Contains(neighbour));
-                } else {
-                    _usa.Remove(state);
+                    var eastern = (IList) _easternStates;
+                    _usa = _usa
+                        .Select(e => new {state = e.Key, neighbours = e.Value.Select(t => t).Where(t => eastern.Contains(t)).ToList()})
+                        .Where(t => eastern.Contains(t.state))
+                        .GroupBy(t => t.state, t => t.neighbours)
+                        .ToDictionary(t => t.Key, t => t.SelectMany(tt => tt).ToList())
+                        ;
                 }
-            }
-        }
+
 
         public void PrintGraph() {
             foreach (var (state, neighbours) in _usa) {
@@ -84,11 +85,11 @@ namespace hamiltonian
                 {"la", new List<string> {"ar", "tx", "ms"}},
                 {"wi", new List<string> {"mn", "ia", "il"}},
                 {"il", new List<string> {"wi", "ia", "mo", "ky", "in"}},
-                {"tn", new List<string> {"ky", "mo", "ar", "ms", "al", "ga", "nc", "va", "ky"}},
-                {"ms", new List<string> {"tn", "ar", "la", "al", "tn"}},
+                {"tn", new List<string> {"ky", "mo", "ar", "ms", "al", "ga", "nc", "va"}},
+                {"ms", new List<string> {"tn", "ar", "la", "al"}},
                 {"mi", new List<string> {"in", "oh"}},
                 {"in", new List<string> {"mi", "il", "ky", "oh"}},
-                {"ky", new List<string> {"oh", "in", "il", "mo", "tn", "va", "wv", "oh"}},
+                {"ky", new List<string> {"oh", "in", "il", "mo", "tn", "va", "wv"}},
                 {"al", new List<string> {"tn", "ms", "fl", "ga"}},
                 {"ga", new List<string> {"nc", "tn", "al", "fl", "sc"}},
                 {"oh", new List<string> {"mi", "in", "ky", "wv", "pa"}},

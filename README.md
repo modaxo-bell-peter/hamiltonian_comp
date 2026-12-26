@@ -1,20 +1,53 @@
-# hamiltonian_comp
+# hamiltonian_comp: Performance versus Clarity
 
 ## Introduction
-Much of what Trapeze does is around solving various versions of the travelling salesman problem. Finding a [Hamiltonian path](https://en.wikipedia.org/wiki/Hamiltonian_path) is a related but simpler problem. The aim is to find a path in an undirected graph that visits all nodes exactly once.
 
-A few years back I ran a small programming competition at a conference of our senior developers.  The goal was to find a Hamiltonian path for the eastern states of the USA.  I gave them a partial implementation in Ruby and they were then required to fill out the blanks.  None of the attendees had written Ruby before.
+Much of what Trapeze does is around solving various versions of the travelling
+salesman problem in the context of demand responsivenss publci transport.
+Finding a [Hamiltonian path](https://en.wikipedia.org/wiki/Hamiltonian_path)
+is a related but simpler problem.  The aim is to find a path in an undirected
+graph that visits all nodes exactly once.
 
-More recently, we have started looking at implementing more modern versions of our key algorithms.  Before embarking on this, I wanted to explore the suitability of some of the more modern languages.  This repository captures our investigation. This is not the most scientific language comparison, but nonetheless it is interesting.
+A few years back I ran a small programming competition at a conference of our
+senior developers.  The goal was to find a Hamiltonian path for the eastern
+states of the USA.  I gave them a partial implementation in Ruby and they were
+then required to fill out the blanks.  None of the attendees had written Ruby
+before.
 
-Each implementation allowed us to explore the strengths and weaknesses of the language both in terms of expressive power, but also execution speed.
+More recently, we have started looking at implementing more modern versions of
+our key algorithms.  Before embarking on this, I wanted to explore the suitability
+of some of the more modern languages.  This repository captures our investigation.
+This is not the most scientific language comparison, but nonetheless it is interesting.
 
-I have tried to structure the different implementations in roughly the same way. That is the actual algorithm is in its own file.  This has not been universally applied.  For Typescript, Go, C++ and Elixir all the code is in one file.
+Each implementation allowed us to explore the strengths and weaknesses of the
+language both in terms of expressive power, but also execution speed.
 
-I was particularly interested in comparing expressiveness of code against execution speed.  Unfortunately, expressiveness is not objectively measured. Therefore, I used statemented Lines of Code as measured by Github.  The theory is that less SLoCs indicates a more expressive language.  I have added
-some personal comments to each language on my view of the expressiveness.
+I have tried to structure the different implementions in roughly the same way.
+That is the actual algorithm is in its own file.
 
-Execution was measured on a Dell XPS-13 (9360, i7 8th, 16 GB) on Ubuntu 20.04.  Generally, I have used the latest stable version of each language's runtime.  There are a few exceptions which I call out in the individual sections.  I was careful to ensure that besides the Hamiltonian algorithm only VS Code, LibreCalc and bash where the only applications running.  I was particularly careful to ensure that Google Chrome or similar resource hoggers were not running.
+## Clarity
+
+I was particularly interested in comparing expressiveness of code against
+execution speed.  Measuring expressivenss is really difficult as it includes
+personal preferences.  I therefore chose Statement Lines of Code. 
+This is an indirect and not great measure of that. 
+The lines of code is measured by adding the SLoCs of all files required to
+build and execute the code.  SLoCs was measured by Github.
+
+## Execution
+
+Execution speed has been measured on Ubuntu 20.04 Linux running on a fairly
+two year old Dell XPS-13 running an 8th generation i7 with 16 GB of memory.
+When running the code, only a shell and VS Code was running.  I have used
+the most recent stable language pack available in May 2020.  There are a
+couple of exceptions: for Ruby I have tried a number of different versions.
+For C# I used .Net Core v5.0BETA as this supports Linux better than older
+versions.
+
+For most languages the code was executed 5 times.  However, for languages
+that use a Just-In-Time compiler (Java and Truffle Ruby)  I did the tests
+30 times.
+
 
 ## The Problem and its solution
 
@@ -24,20 +57,31 @@ As already stated, we have an un-directed graph of nodes connected by arcs.  The
 
 Finding the Hamiltonian path is an NP-complete problem.  In other words, until we have checked every combination, we do not know for sure that the Hamiltonian curve exists.  Our approach is to implement a depth-first recursive search algorithm.  The following diagram shows how the algorithm works:
 
-
-
-
-
-
-
-Lines of code is an indirect measure of that.
-The lines of code is measured by adding the SLoCs of all
-files required to build and execute the code.  SLoCs was measured by Github.
-Execution speed has been measured on Fedora Linux running on a fairly old i5.
+## The Results
 
 And here are the results:
 
 ![Scatter Graph of language performance](./scatter_plot_comp.png)
+
+Here is the same data represented as two tables:
+
+| Language      | Speed (ms) |
+|---------------|------------|
+| C++	        |          3 |
+| Crystal       |         48 |
+| Go            |       64.4 |
+| Typescript    |       67.8 |
+| Jave (pure)	|       82.4 |
+| Elixir	|        103 |
+| Java (Spring)	|        120 |
+| C#            |        115 |
+| Truffle Ruby	|        134 |
+| Ruby 2.6.1	|      256.8 |
+| Python 3.8	|      267.2 |
+| Ruby 2.7.0    |      284.4 |
+
+
+
 
 What surprises me is that the difference in measured SLOCs is not more
 significant between Pythoin, Typescript, Ruby, Crystal, Elixir and Go.  My guess is that
@@ -51,6 +95,11 @@ Overall execution speed falls into three clusters:
 - A long cluster of most language ranging between 40ms (Crystal) and 120ms per iteration with
   C#
 - Ruby and Python right at the back
+
+## The Algorithm
+
+There is nothing sophisticated about the algorithm: it is a recursive descent exhaustive search algorithm.
+No parallel processing.
 
 ## Ruby - the original implementation
 Ruby is my personal goto language when I want to explore a concept and implement something quickly.  It combines a well thought through (although admittedly slightly quirky) syntax with a very powerful object library.  As a result you can write in a single line what in other languages such as Java would
