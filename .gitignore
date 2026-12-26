@@ -23,3 +23,12 @@ c#/hamiltonian/obj/Debug/net5.0/
 c#/hamiltonian/bin/
 
 c#/hamiltonian/obj/
+
+# Zig build artefacts
+zig/zig-cache/
+zig/zig-out/
+zig/src/zig-cache/
+zig/.zig-cache/
+
+# JetBrains IDE
+.idea/
