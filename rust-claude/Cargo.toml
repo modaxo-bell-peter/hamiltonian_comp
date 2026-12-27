@@ -1,0 +1,15 @@
+[package]
+name = "route"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+# The standard library has no JSON support.
+serde_json = "1"
+
+[profile.release]
+lto = true
+codegen-units = 1
+
+# Keeps cargo from treating a parent directory's manifest as a workspace root.
+[workspace]

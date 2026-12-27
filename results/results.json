@@ -1,0 +1,758 @@
+{
+  "c#-claude": {
+    "tokens": {
+      "input": 16,
+      "output": 20417,
+      "cache_write": 39799,
+      "cache_read": 296024,
+      "cost_usd": 0.3930004,
+      "turns": 8,
+      "minutes": 3.1,
+      "touched_other_dirs": [
+        "{\"command\": \"mkdir -p tests\\ncat > tests/Tests.csproj <<'EOF'\\n<Project Sdk=\\\"Microsoft.NET.Sdk\\\">\\n  <PropertyGroup>\\n    <OutputType>Exe</OutputType>\\n    <Ta"
+      ]
+    },
+    "loc": {
+      "solution": 250,
+      "loader": 96,
+      "tests": 200,
+      "files": [
+        [
+          "program.cs",
+          "solution",
+          1
+        ],
+        [
+          "app.cs",
+          "solution",
+          86
+        ],
+        [
+          "solver.cs",
+          "solution",
+          163
+        ],
+        [
+          "loader.cs",
+          "loader",
+          96
+        ],
+        [
+          "tests/Tests.cs",
+          "tests",
+          200
+        ]
+      ]
+    },
+    "ms": {
+      "1": 0.14,
+      "8": 4.51
+    }
+  },
+  "c++-claude": {
+    "tokens": {
+      "input": 12,
+      "output": 20891,
+      "cache_write": 40577,
+      "cache_read": 210717,
+      "cost_usd": 0.3923137,
+      "turns": 6,
+      "minutes": 2.9,
+      "touched_other_dirs": []
+    },
+    "loc": {
+      "solution": 314,
+      "loader": 296,
+      "tests": 167,
+      "files": [
+        [
+          "solver.cpp",
+          "solution",
+          208
+        ],
+        [
+          "main.cpp",
+          "solution",
+          92
+        ],
+        [
+          "tests/tests.cpp",
+          "tests",
+          167
+        ],
+        [
+          "loader.cpp",
+          "loader",
+          274
+        ],
+        [
+          "solver.hpp",
+          "solution",
+          14
+        ],
+        [
+          "loader.hpp",
+          "loader",
+          22
+        ]
+      ]
+    },
+    "ms": {
+      "1": 0.03,
+      "8": 0.03
+    }
+  },
+  "crystal-claude": {
+    "tokens": {
+      "input": 38,
+      "output": 26988,
+      "cache_write": 56848,
+      "cache_read": 973782,
+      "cost_usd": 0.5947262,
+      "turns": 19,
+      "minutes": 6.4,
+      "touched_other_dirs": [
+        "{\"command\": \"mkdir -p src spec\\ncat > src/loader.cr <<'EOF'\\n# Reads and validates a map file in the `states.json` format.\\nrequire \\\"json\\\"\\n\\nmodule Hamiltoni",
+        "{\"command\": \"ls /home/peter-bell/.local/share/mise/installs/crystal/1.22.3/lib/crystal; ldconfig -p | grep -E 'pcre2|libgc\\\\.'; find / -name 'libpcre2-8*' 2>/de",
+        "{\"command\": \"python3 - <<'EOF'\\ndef sub(p,a,b):\\n    s=open(p).read(); assert a in s,(p,a); open(p,'w').write(s.replace(a,b,1))\\np='src/finder.cr'\\nsub(p,'# It "
+      ]
+    },
+    "loc": {
+      "solution": 314,
+      "loader": 71,
+      "tests": 218,
+      "files": [
+        [
+          "src/bitset.cr",
+          "solution",
+          66
+        ],
+        [
+          "spec/spec_helper.cr",
+          "tests",
+          18
+        ],
+        [
+          "src/main.cr",
+          "solution",
+          2
+        ],
+        [
+          "spec/loader_spec.cr",
+          "tests",
+          45
+        ],
+        [
+          "spec/cli_spec.cr",
+          "tests",
+          57
+        ],
+        [
+          "src/loader.cr",
+          "loader",
+          71
+        ],
+        [
+          "src/finder.cr",
+          "solution",
+          172
+        ],
+        [
+          "spec/finder_spec.cr",
+          "tests",
+          98
+        ],
+        [
+          "src/cli.cr",
+          "solution",
+          74
+        ]
+      ]
+    },
+    "ms": {
+      "1": 0.02,
+      "8": 1.22
+    }
+  },
+  "dart-claude": {
+    "tokens": {
+      "input": 16,
+      "output": 18627,
+      "cache_write": 33472,
+      "cache_read": 279917,
+      "cost_usd": 0.3481817,
+      "turns": 8,
+      "minutes": 2.0,
+      "touched_other_dirs": [
+        "{\"command\": \"mkdir -p bin lib test\\ncat > pubspec.yaml <<'EOF'\\nname: hamiltonian_route\\ndescription: Finds a route that visits every region of a map exactly on",
+        "{\"command\": \"mkdir -p build && cat > build/stress.dart <<'EOF'\\nimport 'dart:math';\\nimport '../lib/finder.dart';\\nimport '../lib/loader.dart';\\nvoid main() {\\n"
+      ]
+    },
+    "loc": {
+      "solution": 276,
+      "loader": 102,
+      "tests": 272,
+      "files": [
+        [
+          "test/all_test.dart",
+          "tests",
+          12
+        ],
+        [
+          "lib/parallel.dart",
+          "solution",
+          76
+        ],
+        [
+          "test/loader_test.dart",
+          "tests",
+          46
+        ],
+        [
+          "test/cli_test.dart",
+          "tests",
+          53
+        ],
+        [
+          "lib/cli.dart",
+          "solution",
+          87
+        ],
+        [
+          "lib/finder.dart",
+          "solution",
+          113
+        ],
+        [
+          "lib/loader.dart",
+          "loader",
+          102
+        ],
+        [
+          "test/support.dart",
+          "tests",
+          61
+        ],
+        [
+          "test/finder_test.dart",
+          "tests",
+          100
+        ]
+      ]
+    },
+    "ms": {
+      "1": 0.16,
+      "8": 2.03
+    }
+  },
+  "elixir-claude": {
+    "tokens": {
+      "input": 20,
+      "output": 18084,
+      "cache_write": 40880,
+      "cache_read": 364264,
+      "cost_usd": 0.3808264,
+      "turns": 9,
+      "minutes": 12.6,
+      "touched_other_dirs": [
+        "{\"command\": \"mkdir -p lib test\\ncat > mix.exs <<'EOF'\\ndefmodule Hamiltonian.MixProject do\\n  use Mix.Project\\n\\n  def project do\\n    [app: :hamiltonian, versi"
+      ]
+    },
+    "loc": {
+      "solution": 230,
+      "loader": 68,
+      "tests": 186,
+      "files": [
+        [
+          "test/test_helper.exs",
+          "tests",
+          25
+        ],
+        [
+          "lib/cli.ex",
+          "solution",
+          75
+        ],
+        [
+          "lib/loader.ex",
+          "loader",
+          68
+        ],
+        [
+          "test/loader_test.exs",
+          "tests",
+          35
+        ],
+        [
+          "lib/finder.ex",
+          "solution",
+          155
+        ],
+        [
+          "test/finder_test.exs",
+          "tests",
+          81
+        ],
+        [
+          "test/cli_test.exs",
+          "tests",
+          45
+        ]
+      ]
+    },
+    "ms": {
+      "1": 0.07,
+      "8": 2.6
+    }
+  },
+  "go-claude": {
+    "tokens": {
+      "input": 12,
+      "output": 16978,
+      "cache_write": 36532,
+      "cache_read": 180553,
+      "cost_usd": 0.3339873,
+      "turns": 6,
+      "minutes": 1.9,
+      "touched_other_dirs": []
+    },
+    "loc": {
+      "solution": 271,
+      "loader": 102,
+      "tests": 335,
+      "files": [
+        [
+          "main.go",
+          "solution",
+          91
+        ],
+        [
+          "solver.go",
+          "solution",
+          180
+        ],
+        [
+          "loader.go",
+          "loader",
+          102
+        ],
+        [
+          "loader_test.go",
+          "tests",
+          64
+        ],
+        [
+          "solver_test.go",
+          "tests",
+          197
+        ],
+        [
+          "main_test.go",
+          "tests",
+          74
+        ]
+      ]
+    },
+    "ms": {
+      "1": 0.03,
+      "8": 0.85
+    }
+  },
+  "haskell-claude": {
+    "tokens": {
+      "input": 14,
+      "output": 20196,
+      "cache_write": 39352,
+      "cache_read": 258183,
+      "cost_usd": 0.3852142999999999,
+      "turns": 7,
+      "minutes": 2.4,
+      "touched_other_dirs": [
+        "{\"command\": \"sed -i \\\"s/string' /asString /g; s/string' _/asString _/; s/>>= string' (/>>= asString (/; s/mapM (string' (/mapM (asString (/\\\" loader.hs\\nsed -i "
+      ]
+    },
+    "loc": {
+      "solution": 182,
+      "loader": 124,
+      "tests": 150,
+      "files": [
+        [
+          "loader.hs",
+          "loader",
+          124
+        ],
+        [
+          "main.hs",
+          "solution",
+          66
+        ],
+        [
+          "tests/tests.hs",
+          "tests",
+          150
+        ],
+        [
+          "solver.hs",
+          "solution",
+          116
+        ]
+      ]
+    },
+    "ms": {
+      "1": 0.06,
+      "8": 1.13
+    }
+  },
+  "java-claude": {
+    "tokens": {
+      "input": 16,
+      "output": 18476,
+      "cache_write": 54458,
+      "cache_read": 304350,
+      "cost_usd": 0.43305899999999997,
+      "turns": 8,
+      "minutes": 4.2,
+      "touched_other_dirs": []
+    },
+    "loc": {
+      "solution": 246,
+      "loader": 53,
+      "tests": 226,
+      "files": [
+        [
+          "src/main/java/Main.java",
+          "solution",
+          62
+        ],
+        [
+          "src/test/java/LoaderTest.java",
+          "tests",
+          44
+        ],
+        [
+          "src/test/java/MainTest.java",
+          "tests",
+          60
+        ],
+        [
+          "src/main/java/loader.java",
+          "loader",
+          53
+        ],
+        [
+          "src/test/java/RouteFinderTest.java",
+          "tests",
+          122
+        ],
+        [
+          "src/main/java/RouteFinder.java",
+          "solution",
+          184
+        ]
+      ]
+    },
+    "ms": {
+      "1": 0.24,
+      "8": 2.06
+    }
+  },
+  "python-claude": {
+    "tokens": {
+      "input": 12,
+      "output": 15080,
+      "cache_write": 33172,
+      "cache_read": 188649,
+      "cost_usd": 0.30237690000000006,
+      "turns": 6,
+      "minutes": 4.0,
+      "touched_other_dirs": []
+    },
+    "loc": {
+      "solution": 282,
+      "loader": 58,
+      "tests": 180,
+      "files": [
+        [
+          "tests/__init__.py",
+          "tests",
+          0
+        ],
+        [
+          "tests/common.py",
+          "tests",
+          32
+        ],
+        [
+          "parallel.py",
+          "solution",
+          83
+        ],
+        [
+          "loader.py",
+          "loader",
+          58
+        ],
+        [
+          "tests/test_finder.py",
+          "tests",
+          71
+        ],
+        [
+          "finder.py",
+          "solution",
+          140
+        ],
+        [
+          "tests/test_loader.py",
+          "tests",
+          34
+        ],
+        [
+          "tests/test_cli.py",
+          "tests",
+          43
+        ],
+        [
+          "main.py",
+          "solution",
+          59
+        ]
+      ]
+    },
+    "ms": {
+      "1": 0.66,
+      "8": 0.72
+    }
+  },
+  "ruby-claude": {
+    "tokens": {
+      "input": 14,
+      "output": 13677,
+      "cache_write": 28997,
+      "cache_read": 226622,
+      "cost_usd": 0.2754482,
+      "turns": 7,
+      "minutes": 1.5,
+      "touched_other_dirs": [
+        "{\"command\": \"cd /home/peter-bell/hamiltonian_comp/ruby-claude; mkdir test\\ncat > loader.rb <<'EOF'\\n# frozen_string_literal: true\\n\\nrequire \\\"json\\\"\\n\\n# Reads"
+      ]
+    },
+    "loc": {
+      "solution": 218,
+      "loader": 41,
+      "tests": 162,
+      "files": [
+        [
+          "main.rb",
+          "solution",
+          50
+        ],
+        [
+          "test/test_cli.rb",
+          "tests",
+          36
+        ],
+        [
+          "test/test_loader.rb",
+          "tests",
+          42
+        ],
+        [
+          "route_finder.rb",
+          "solution",
+          168
+        ],
+        [
+          "loader.rb",
+          "loader",
+          41
+        ],
+        [
+          "test/test_route_finder.rb",
+          "tests",
+          84
+        ]
+      ]
+    },
+    "ms": {
+      "1": 0.15,
+      "8": 14.4
+    }
+  },
+  "rust-claude": {
+    "tokens": {
+      "input": 16,
+      "output": 21304,
+      "cache_write": 41919,
+      "cache_read": 299150,
+      "cost_usd": 0.410663,
+      "turns": 8,
+      "minutes": 2.6,
+      "touched_other_dirs": []
+    },
+    "loc": {
+      "solution": 336,
+      "loader": 97,
+      "tests": 296,
+      "files": [
+        [
+          "src/lib.rs",
+          "solution",
+          2
+        ],
+        [
+          "src/main.rs",
+          "solution",
+          84
+        ],
+        [
+          "tests/common/mod.rs",
+          "tests",
+          25
+        ],
+        [
+          "tests/solver.rs",
+          "tests",
+          139
+        ],
+        [
+          "src/solver.rs",
+          "solution",
+          250
+        ],
+        [
+          "src/loader.rs",
+          "loader",
+          97
+        ],
+        [
+          "tests/loader.rs",
+          "tests",
+          59
+        ],
+        [
+          "tests/cli.rs",
+          "tests",
+          73
+        ]
+      ]
+    },
+    "ms": {
+      "1": 0.01,
+      "8": 0.01
+    }
+  },
+  "scala-claude": {
+    "tokens": {
+      "input": 18,
+      "output": 17379,
+      "cache_write": 36782,
+      "cache_read": 333941,
+      "cost_usd": 0.3543481,
+      "turns": 9,
+      "minutes": 2.4,
+      "touched_other_dirs": []
+    },
+    "loc": {
+      "solution": 230,
+      "loader": 39,
+      "tests": 167,
+      "files": [
+        [
+          "main.scala",
+          "solution",
+          59
+        ],
+        [
+          "loader.scala",
+          "loader",
+          39
+        ],
+        [
+          "solver.scala",
+          "solution",
+          171
+        ],
+        [
+          "tests/tests.scala",
+          "tests",
+          167
+        ]
+      ]
+    },
+    "ms": {
+      "1": 0.28,
+      "8": 3.09
+    }
+  },
+  "typescript-claude": {
+    "tokens": {
+      "input": 22,
+      "output": 22351,
+      "cache_write": 42801,
+      "cache_read": 436612,
+      "cost_usd": 0.4384192,
+      "turns": 11,
+      "minutes": 6.7,
+      "touched_other_dirs": [
+        "{\"command\": \"rm -rf build\\ncat > src/parallel.ts <<'EOF'\\n/**\\n * Spreads the search over several worker threads.\\n *\\n * The top of the search tree is expanded"
+      ]
+    },
+    "loc": {
+      "solution": 285,
+      "loader": 81,
+      "tests": 229,
+      "files": [
+        [
+          "src/worker.ts",
+          "solution",
+          17
+        ],
+        [
+          "src/solver.ts",
+          "solution",
+          142
+        ],
+        [
+          "src/parallel.ts",
+          "solution",
+          46
+        ],
+        [
+          "tests/helpers.ts",
+          "tests",
+          26
+        ],
+        [
+          "src/loader.ts",
+          "loader",
+          81
+        ],
+        [
+          "src/main.ts",
+          "solution",
+          80
+        ],
+        [
+          "tests/loader.test.ts",
+          "tests",
+          33
+        ],
+        [
+          "tests/solver.test.ts",
+          "tests",
+          109
+        ],
+        [
+          "tests/cli.test.ts",
+          "tests",
+          61
+        ]
+      ]
+    },
+    "ms": {
+      "1": 0.09,
+      "8": 2.13
+    }
+  }
+}

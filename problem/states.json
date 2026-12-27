@@ -1,0 +1,461 @@
+{
+  "states": {
+    "wa": {
+      "name": "Washington",
+      "borders": [
+        "or",
+        "id"
+      ]
+    },
+    "or": {
+      "name": "Oregon",
+      "borders": [
+        "wa",
+        "id",
+        "nv",
+        "ca"
+      ]
+    },
+    "ca": {
+      "name": "California",
+      "borders": [
+        "or",
+        "nv",
+        "az"
+      ]
+    },
+    "id": {
+      "name": "Idaho",
+      "borders": [
+        "wa",
+        "or",
+        "nv",
+        "ut",
+        "wy",
+        "mt"
+      ]
+    },
+    "nv": {
+      "name": "Nevada",
+      "borders": [
+        "or",
+        "ca",
+        "az",
+        "ut",
+        "id"
+      ]
+    },
+    "ut": {
+      "name": "Utah",
+      "borders": [
+        "id",
+        "nv",
+        "az",
+        "co",
+        "wy"
+      ]
+    },
+    "az": {
+      "name": "Arizona",
+      "borders": [
+        "ca",
+        "nv",
+        "ut",
+        "nm"
+      ]
+    },
+    "mt": {
+      "name": "Montana",
+      "borders": [
+        "id",
+        "wy",
+        "sd",
+        "nd"
+      ]
+    },
+    "wy": {
+      "name": "Wyoming",
+      "borders": [
+        "mt",
+        "id",
+        "ut",
+        "co",
+        "ne",
+        "sd"
+      ]
+    },
+    "co": {
+      "name": "Colorado",
+      "borders": [
+        "wy",
+        "ut",
+        "nm",
+        "ok",
+        "ks",
+        "ne"
+      ]
+    },
+    "nm": {
+      "name": "New Mexico",
+      "borders": [
+        "co",
+        "az",
+        "tx",
+        "ok"
+      ]
+    },
+    "nd": {
+      "name": "North Dakota",
+      "borders": [
+        "mt",
+        "sd",
+        "mn"
+      ]
+    },
+    "sd": {
+      "name": "South Dakota",
+      "borders": [
+        "nd",
+        "mt",
+        "wy",
+        "ne",
+        "ia",
+        "mn"
+      ]
+    },
+    "ne": {
+      "name": "Nebraska",
+      "borders": [
+        "sd",
+        "wy",
+        "co",
+        "ks",
+        "mo",
+        "ia"
+      ]
+    },
+    "ks": {
+      "name": "Kansas",
+      "borders": [
+        "ne",
+        "co",
+        "ok",
+        "mo"
+      ]
+    },
+    "ok": {
+      "name": "Oklahoma",
+      "borders": [
+        "ks",
+        "co",
+        "nm",
+        "tx",
+        "ar",
+        "mo"
+      ]
+    },
+    "tx": {
+      "name": "Texas",
+      "borders": [
+        "ok",
+        "nm",
+        "la",
+        "ar"
+      ]
+    },
+    "mn": {
+      "name": "Minnesota",
+      "borders": [
+        "nd",
+        "sd",
+        "ia",
+        "wi"
+      ]
+    },
+    "ia": {
+      "name": "Iowa",
+      "borders": [
+        "mn",
+        "sd",
+        "ne",
+        "mo",
+        "il",
+        "wi"
+      ]
+    },
+    "mo": {
+      "name": "Missouri",
+      "borders": [
+        "ia",
+        "ne",
+        "ks",
+        "ok",
+        "ar",
+        "tn",
+        "ky",
+        "il"
+      ]
+    },
+    "ar": {
+      "name": "Arkansas",
+      "borders": [
+        "mo",
+        "ok",
+        "tx",
+        "la",
+        "ms",
+        "tn"
+      ]
+    },
+    "la": {
+      "name": "Louisiana",
+      "borders": [
+        "ar",
+        "tx",
+        "ms"
+      ]
+    },
+    "wi": {
+      "name": "Wisconsin",
+      "borders": [
+        "mn",
+        "ia",
+        "il"
+      ]
+    },
+    "il": {
+      "name": "Illinois",
+      "borders": [
+        "wi",
+        "ia",
+        "mo",
+        "ky",
+        "in"
+      ]
+    },
+    "tn": {
+      "name": "Tennessee",
+      "borders": [
+        "ky",
+        "mo",
+        "ar",
+        "ms",
+        "al",
+        "ga",
+        "nc",
+        "va"
+      ]
+    },
+    "ms": {
+      "name": "Mississippi",
+      "borders": [
+        "tn",
+        "ar",
+        "la",
+        "al"
+      ]
+    },
+    "mi": {
+      "name": "Michigan",
+      "borders": [
+        "in",
+        "oh"
+      ]
+    },
+    "in": {
+      "name": "Indiana",
+      "borders": [
+        "mi",
+        "il",
+        "ky",
+        "oh"
+      ]
+    },
+    "ky": {
+      "name": "Kentucky",
+      "borders": [
+        "oh",
+        "in",
+        "il",
+        "mo",
+        "tn",
+        "va",
+        "wv"
+      ]
+    },
+    "al": {
+      "name": "Alabama",
+      "borders": [
+        "tn",
+        "ms",
+        "fl",
+        "ga"
+      ]
+    },
+    "ga": {
+      "name": "Georgia",
+      "borders": [
+        "nc",
+        "tn",
+        "al",
+        "fl",
+        "sc"
+      ]
+    },
+    "oh": {
+      "name": "Ohio",
+      "borders": [
+        "mi",
+        "in",
+        "ky",
+        "wv",
+        "pa"
+      ]
+    },
+    "wv": {
+      "name": "West Virginia",
+      "borders": [
+        "pa",
+        "oh",
+        "ky",
+        "va",
+        "md"
+      ]
+    },
+    "ny": {
+      "name": "New York",
+      "borders": [
+        "pa",
+        "nj",
+        "ct",
+        "ma",
+        "vt"
+      ]
+    },
+    "nj": {
+      "name": "New Jersey",
+      "borders": [
+        "ny",
+        "pa",
+        "de"
+      ]
+    },
+    "pa": {
+      "name": "Pennsylvania",
+      "borders": [
+        "ny",
+        "nj",
+        "oh",
+        "wv",
+        "md",
+        "de"
+      ]
+    },
+    "va": {
+      "name": "Virginia",
+      "borders": [
+        "md",
+        "wv",
+        "ky",
+        "tn",
+        "nc",
+        "wdc"
+      ]
+    },
+    "nc": {
+      "name": "North Carolina",
+      "borders": [
+        "va",
+        "tn",
+        "ga",
+        "sc"
+      ]
+    },
+    "sc": {
+      "name": "South Carolina",
+      "borders": [
+        "nc",
+        "ga"
+      ]
+    },
+    "fl": {
+      "name": "Florida",
+      "borders": [
+        "ga",
+        "al"
+      ]
+    },
+    "me": {
+      "name": "Maine",
+      "borders": [
+        "nh"
+      ]
+    },
+    "nh": {
+      "name": "New Hampshire",
+      "borders": [
+        "me",
+        "vt",
+        "ma"
+      ]
+    },
+    "vt": {
+      "name": "Vermont",
+      "borders": [
+        "nh",
+        "ny",
+        "ma"
+      ]
+    },
+    "ma": {
+      "name": "Massachusetts",
+      "borders": [
+        "nh",
+        "vt",
+        "ny",
+        "ct",
+        "ri"
+      ]
+    },
+    "ct": {
+      "name": "Connecticut",
+      "borders": [
+        "ma",
+        "ny",
+        "ri"
+      ]
+    },
+    "ri": {
+      "name": "Rhode Island",
+      "borders": [
+        "ma",
+        "ct"
+      ]
+    },
+    "de": {
+      "name": "Delaware",
+      "borders": [
+        "pa",
+        "md",
+        "nj"
+      ]
+    },
+    "md": {
+      "name": "Maryland",
+      "borders": [
+        "pa",
+        "wv",
+        "va",
+        "de",
+        "wdc"
+      ]
+    },
+    "wdc": {
+      "name": "District of Columbia",
+      "borders": [
+        "md",
+        "va"
+      ]
+    }
+  }
+}

@@ -49,3 +49,6 @@ erl_crash.dump
 # scala-cli
 scala/src/.bsp/
 scala/src/.scala-build/
+
+# Local secrets
+.env

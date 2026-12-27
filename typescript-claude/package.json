@@ -1,0 +1,14 @@
+{
+  "name": "hamiltonian-tour",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "tsc -p .",
+    "test": "node -e \"fs.rmSync('build',{recursive:true,force:true})\" && tsc -p . && node --test \"build/tests/*.test.js\""
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "typescript": "7.1.2"
+  }
+}
