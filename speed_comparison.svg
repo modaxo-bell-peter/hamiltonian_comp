@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="768" viewBox="0 0 960 768" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif">
+<title>Execution time: hand-written against Claude-written solutions</title>
+<desc>Horizontal grouped bars on a log scale, one pair per language: the time of the hand-written solution and of the solution Claude wrote. Claude's solution is faster in every language, by roughly 20 to 1,600 times, though the two solve different problems.</desc>
+<rect width="960" height="768" fill="#ffffff"/>
+<text x="84" y="40" font-size="24" font-weight="700" fill="#191919">Execution time: hand-written vs. Claude-written</text>
+<text x="84" y="64" font-size="14" fill="#666666">Time to find a route, on a log scale: shorter is faster. The two solve different problems (see the note below).</text>
+<rect x="84" y="82" width="14" height="14" rx="2" fill="#1c68c8"/><text x="104" y="94" font-size="14" fill="#191919">Hand-written (32 eastern states)</text>
+<rect x="370" y="82" width="14" height="14" rx="2" fill="#f47230"/><text x="390" y="94" font-size="14" fill="#191919">Claude-written (all 49 regions)</text>
+<line x1="120.0" y1="114" x2="120.0" y2="638" stroke="#e6e6e6" stroke-width="1"/>
+<text x="120.0" y="658" font-size="13" text-anchor="middle" fill="#666666">0.01</text>
+<line x1="174.2" y1="114" x2="174.2" y2="638" stroke="#f1f1f1" stroke-width="1"/>
+<line x1="245.8" y1="114" x2="245.8" y2="638" stroke="#f1f1f1" stroke-width="1"/>
+<line x1="300.0" y1="114" x2="300.0" y2="638" stroke="#e6e6e6" stroke-width="1"/>
+<text x="300.0" y="658" font-size="13" text-anchor="middle" fill="#666666">0.1</text>
+<line x1="354.2" y1="114" x2="354.2" y2="638" stroke="#f1f1f1" stroke-width="1"/>
+<line x1="425.8" y1="114" x2="425.8" y2="638" stroke="#f1f1f1" stroke-width="1"/>
+<line x1="480.0" y1="114" x2="480.0" y2="638" stroke="#e6e6e6" stroke-width="1"/>
+<text x="480.0" y="658" font-size="13" text-anchor="middle" fill="#666666">1</text>
+<line x1="534.2" y1="114" x2="534.2" y2="638" stroke="#f1f1f1" stroke-width="1"/>
+<line x1="605.8" y1="114" x2="605.8" y2="638" stroke="#f1f1f1" stroke-width="1"/>
+<line x1="660.0" y1="114" x2="660.0" y2="638" stroke="#e6e6e6" stroke-width="1"/>
+<text x="660.0" y="658" font-size="13" text-anchor="middle" fill="#666666">10</text>
+<line x1="714.2" y1="114" x2="714.2" y2="638" stroke="#f1f1f1" stroke-width="1"/>
+<line x1="785.8" y1="114" x2="785.8" y2="638" stroke="#f1f1f1" stroke-width="1"/>
+<line x1="840.0" y1="114" x2="840.0" y2="638" stroke="#e6e6e6" stroke-width="1"/>
+<text x="840.0" y="658" font-size="13" text-anchor="middle" fill="#666666">100</text>
+<line x1="120" y1="114" x2="120" y2="638" stroke="#b8b8b8" stroke-width="1"/>
+<text x="480" y="682" font-size="14" text-anchor="middle" fill="#191919">Time to find the route (milliseconds, log scale)</text>
+<text x="108" y="143.0" font-size="14" text-anchor="end" fill="#191919">C++</text>
+<rect x="121" y="125.0" width="430.6" height="12" rx="2" fill="#1c68c8"><title>C++, hand-written: 2.5 ms</title></rect>
+<text x="557.6" y="135.5" font-size="12" fill="#191919">2.5</text>
+<rect x="121" y="139.0" width="107.4" height="12" rx="2" fill="#f47230"><title>C++, Claude: 0.04 ms</title></rect>
+<text x="234.4" y="149.5" font-size="12" fill="#191919">0.04</text>
+<text x="108" y="183.0" font-size="14" text-anchor="end" fill="#191919">Dart</text>
+<rect x="121" y="165.0" width="531.6" height="12" rx="2" fill="#1c68c8"><title>Dart, hand-written: 9.1 ms</title></rect>
+<text x="658.6" y="175.5" font-size="12" fill="#191919">9.1</text>
+<rect x="121" y="179.0" width="139.1" height="12" rx="2" fill="#f47230"><title>Dart, Claude: 0.06 ms</title></rect>
+<text x="266.1" y="189.5" font-size="12" fill="#191919">0.06</text>
+<text x="108" y="223.0" font-size="14" text-anchor="end" fill="#191919">C#</text>
+<rect x="121" y="205.0" width="557.1" height="12" rx="2" fill="#1c68c8"><title>C#, hand-written: 12.6 ms</title></rect>
+<text x="684.1" y="215.5" font-size="12" fill="#191919">12.6</text>
+<rect x="121" y="219.0" width="205.3" height="12" rx="2" fill="#f47230"><title>C#, Claude: 0.14 ms</title></rect>
+<text x="332.3" y="229.5" font-size="12" fill="#191919">0.14</text>
+<text x="108" y="263.0" font-size="14" text-anchor="end" fill="#191919">Crystal</text>
+<rect x="121" y="245.0" width="560.1" height="12" rx="2" fill="#1c68c8"><title>Crystal, hand-written: 13.1 ms</title></rect>
+<text x="687.1" y="255.5" font-size="12" fill="#191919">13.1</text>
+<rect x="121" y="259.0" width="53.2" height="12" rx="2" fill="#f47230"><title>Crystal, Claude: 0.02 ms</title></rect>
+<text x="180.2" y="269.5" font-size="12" fill="#191919">0.02</text>
+<text x="108" y="303.0" font-size="14" text-anchor="end" fill="#191919">Scala</text>
+<rect x="121" y="285.0" width="561.9" height="12" rx="2" fill="#1c68c8"><title>Scala, hand-written: 13.4 ms</title></rect>
+<text x="688.9" y="295.5" font-size="12" fill="#191919">13.4</text>
+<rect x="121" y="299.0" width="330.0" height="12" rx="2" fill="#f47230"><title>Scala, Claude: 0.69 ms</title></rect>
+<text x="457.0" y="309.5" font-size="12" fill="#191919">0.69</text>
+<text x="108" y="343.0" font-size="14" text-anchor="end" fill="#191919">Typescript</text>
+<rect x="121" y="325.0" width="563.0" height="12" rx="2" fill="#1c68c8"><title>Typescript, hand-written: 13.6 ms</title></rect>
+<text x="690.0" y="335.5" font-size="12" fill="#191919">13.6</text>
+<rect x="121" y="339.0" width="247.4" height="12" rx="2" fill="#f47230"><title>Typescript, Claude: 0.24 ms</title></rect>
+<text x="374.4" y="349.5" font-size="12" fill="#191919">0.24</text>
+<text x="108" y="383.0" font-size="14" text-anchor="end" fill="#191919">Java</text>
+<rect x="121" y="365.0" width="619.5" height="12" rx="2" fill="#1c68c8"><title>Java, hand-written: 28 ms</title></rect>
+<text x="746.5" y="375.5" font-size="12" fill="#191919">28</text>
+<rect x="121" y="379.0" width="170.8" height="12" rx="2" fill="#f47230"><title>Java, Claude: 0.09 ms</title></rect>
+<text x="297.8" y="389.5" font-size="12" fill="#191919">0.09</text>
+<text x="108" y="423.0" font-size="14" text-anchor="end" fill="#191919">Rust</text>
+<rect x="121" y="405.0" width="631.1" height="12" rx="2" fill="#1c68c8"><title>Rust, hand-written: 32.5 ms</title></rect>
+<text x="758.1" y="415.5" font-size="12" fill="#191919">32.5</text>
+<rect x="121" y="419.0" width="53.2" height="12" rx="2" fill="#f47230"><title>Rust, Claude: 0.02 ms</title></rect>
+<text x="180.2" y="429.5" font-size="12" fill="#191919">0.02</text>
+<text x="108" y="463.0" font-size="14" text-anchor="end" fill="#191919">Go</text>
+<rect x="121" y="445.0" width="631.4" height="12" rx="2" fill="#1c68c8"><title>Go, hand-written: 32.6 ms</title></rect>
+<text x="758.4" y="455.5" font-size="12" fill="#191919">32.6</text>
+<rect x="121" y="459.0" width="84.9" height="12" rx="2" fill="#f47230"><title>Go, Claude: 0.03 ms</title></rect>
+<text x="211.9" y="469.5" font-size="12" fill="#191919">0.03</text>
+<text x="108" y="503.0" font-size="14" text-anchor="end" fill="#191919">Elixir</text>
+<rect x="121" y="485.0" width="642.9" height="12" rx="2" fill="#1c68c8"><title>Elixir, hand-written: 37.8 ms</title></rect>
+<text x="769.9" y="495.5" font-size="12" fill="#191919">37.8</text>
+<rect x="121" y="499.0" width="321.6" height="12" rx="2" fill="#f47230"><title>Elixir, Claude: 0.62 ms</title></rect>
+<text x="448.6" y="509.5" font-size="12" fill="#191919">0.62</text>
+<text x="108" y="543.0" font-size="14" text-anchor="end" fill="#191919">Haskell</text>
+<rect x="121" y="525.0" width="643.4" height="12" rx="2" fill="#1c68c8"><title>Haskell, hand-written: 38 ms</title></rect>
+<text x="770.4" y="535.5" font-size="12" fill="#191919">38</text>
+<rect x="121" y="539.0" width="301.6" height="12" rx="2" fill="#f47230"><title>Haskell, Claude: 0.48 ms</title></rect>
+<text x="428.6" y="549.5" font-size="12" fill="#191919">0.48</text>
+<text x="108" y="583.0" font-size="14" text-anchor="end" fill="#191919">Ruby</text>
+<rect x="121" y="565.0" width="681.6" height="12" rx="2" fill="#1c68c8"><title>Ruby, hand-written: 62.0 ms</title></rect>
+<text x="808.6" y="575.5" font-size="12" fill="#191919">62</text>
+<rect x="121" y="579.0" width="186.5" height="12" rx="2" fill="#f47230"><title>Ruby, Claude: 0.11 ms</title></rect>
+<text x="313.5" y="589.5" font-size="12" fill="#191919">0.11</text>
+<text x="108" y="623.0" font-size="14" text-anchor="end" fill="#191919">Python</text>
+<rect x="121" y="605.0" width="696.4" height="12" rx="2" fill="#1c68c8"><title>Python, hand-written: 74.9 ms</title></rect>
+<text x="823.4" y="615.5" font-size="12" fill="#191919">74.9</text>
+<rect x="121" y="619.0" width="367.9" height="12" rx="2" fill="#f47230"><title>Python, Claude: 1.12 ms</title></rect>
+<text x="494.9" y="629.5" font-size="12" fill="#191919">1.12</text>
+<text x="84" y="710" font-size="12" fill="#666666">Hand-written: the 32 eastern states with the map in the code, a simple depth-first search, timed as described in the Execution section.</text>
+<text x="84" y="728" font-size="12" fill="#666666">Claude: all 49 regions read from a file, a guided search; each program's own median of 10 runs, printed to two decimals, so the smallest times are approximate.</text>
+<text x="84" y="746" font-size="12" fill="#666666">Java is the pure Java version. Intel Core Ultra 7 256V, December 2026. The gap mixes the effect of the algorithm with the different problem size.</text>
+</svg>

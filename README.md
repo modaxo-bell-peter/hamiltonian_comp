@@ -699,6 +699,10 @@ The chart shows the two line-count columns side by side.  The blue part of each 
 
 The second chart plots the Claude-written solutions' median time (log scale) against their lines of code.
 
+![Bar chart of run time for the hand-written and Claude-written solutions in each language](./speed_comparison.png)
+
+The third chart compares the run times of the hand-written and Claude-written solutions, on a log scale.  The two solve different problems (32 states against 49 regions) with different algorithms, so the gap is only indicative.
+
 - **Output tokens** and **cost** are what the session generated and what it cost, taken from the transcript.  Cost includes
   reading the same context repeatedly, so the output tokens are the better measure of effort.  The thirteen sessions
   together produced 204,262 output tokens, cost $4.08 and took 24 minutes.
