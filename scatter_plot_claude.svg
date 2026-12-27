@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="660" viewBox="0 0 960 660" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif">
+<title>Execution time against lines of code for the solutions Claude wrote</title>
+<desc>Scatter plot. X axis: median time to find a route through all 49 regions in milliseconds, log scale. Y axis: lines of code of the route-finding code, counted by tokei. Crystal, Rust, Go, C++ and Dart are fastest, Rust and Java are longest, and Python is slowest.</desc>
+<rect width="960" height="660" fill="#ffffff"/>
+<text x="84" y="40" font-size="24" font-weight="700" fill="#191919">Claude's solutions: execution time vs. code size</text>
+<text x="84" y="64" font-size="14" fill="#666666">Median time to find a route through all 49 regions, against lines of code. Lower left is faster and shorter.</text>
+<circle cx="90" cy="92" r="6" fill="#257de0"/>
+<text x="102" y="97" font-size="14" fill="#191919">Compiled to native code</text>
+<rect x="302.70000000000005" y="86.5" width="11" height="11" rx="1.5" fill="#f47230"/>
+<text x="320.20000000000005" y="97" font-size="14" fill="#191919">VM or JIT runtime</text>
+<path d="M482.00000000000006 85 L489.00000000000006 97 L475.00000000000006 97 Z" fill="#00b894" stroke="#00b894" stroke-linejoin="round" stroke-width="1"/>
+<text x="494.00000000000006" y="97" font-size="14" fill="#191919">Interpreter</text>
+<line x1="84" y1="500.0" x2="930" y2="500.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="74" y="504.0" font-size="13" text-anchor="end" fill="#666666">100</text>
+<line x1="84" y1="422.4" x2="930" y2="422.4" stroke="#e6e6e6" stroke-width="1"/>
+<text x="74" y="426.4" font-size="13" text-anchor="end" fill="#666666">150</text>
+<line x1="84" y1="344.8" x2="930" y2="344.8" stroke="#e6e6e6" stroke-width="1"/>
+<text x="74" y="348.8" font-size="13" text-anchor="end" fill="#666666">200</text>
+<line x1="84" y1="267.2" x2="930" y2="267.2" stroke="#e6e6e6" stroke-width="1"/>
+<text x="74" y="271.2" font-size="13" text-anchor="end" fill="#666666">250</text>
+<line x1="84" y1="189.6" x2="930" y2="189.6" stroke="#e6e6e6" stroke-width="1"/>
+<text x="74" y="193.6" font-size="13" text-anchor="end" fill="#666666">300</text>
+<line x1="84" y1="112.0" x2="930" y2="112.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="74" y="116.0" font-size="13" text-anchor="end" fill="#666666">350</text>
+<line x1="84.0" y1="112" x2="84.0" y2="500" stroke="#e6e6e6" stroke-width="1"/>
+<text x="84.0" y="520" font-size="13" text-anchor="middle" fill="#666666">0.01</text>
+<line x1="194.7" y1="112" x2="194.7" y2="500" stroke="#e6e6e6" stroke-width="1"/>
+<text x="194.7" y="520" font-size="13" text-anchor="middle" fill="#666666">0.02</text>
+<line x1="341.0" y1="112" x2="341.0" y2="500" stroke="#e6e6e6" stroke-width="1"/>
+<text x="341.0" y="520" font-size="13" text-anchor="middle" fill="#666666">0.05</text>
+<line x1="451.7" y1="112" x2="451.7" y2="500" stroke="#e6e6e6" stroke-width="1"/>
+<text x="451.7" y="520" font-size="13" text-anchor="middle" fill="#666666">0.1</text>
+<line x1="562.3" y1="112" x2="562.3" y2="500" stroke="#e6e6e6" stroke-width="1"/>
+<text x="562.3" y="520" font-size="13" text-anchor="middle" fill="#666666">0.2</text>
+<line x1="708.6" y1="112" x2="708.6" y2="500" stroke="#e6e6e6" stroke-width="1"/>
+<text x="708.6" y="520" font-size="13" text-anchor="middle" fill="#666666">0.5</text>
+<line x1="819.3" y1="112" x2="819.3" y2="500" stroke="#e6e6e6" stroke-width="1"/>
+<text x="819.3" y="520" font-size="13" text-anchor="middle" fill="#666666">1</text>
+<line x1="930.0" y1="112" x2="930.0" y2="500" stroke="#e6e6e6" stroke-width="1"/>
+<text x="930.0" y="520" font-size="13" text-anchor="middle" fill="#666666">2</text>
+<line x1="84" y1="500" x2="930" y2="500" stroke="#b8b8b8" stroke-width="1.5"/>
+<line x1="84" y1="112" x2="84" y2="500" stroke="#b8b8b8" stroke-width="1"/>
+<text x="507" y="546" font-size="14" text-anchor="middle" fill="#191919">Median time to find the route (milliseconds, log scale)</text>
+<text transform="translate(26 306) rotate(-90)" font-size="14" text-anchor="middle" fill="#191919">Lines of code (excluding comments and blanks)</text>
+<g><title>Crystal: 0.02 ms, 197 lines</title><circle cx="194.7" cy="349.5" r="6" fill="#257de0"/></g>
+<text x="180.7" y="354.5" font-size="14" text-anchor="end" fill="#191919">Crystal</text>
+<g><title>Rust: 0.02 ms, 320 lines</title><circle cx="194.7" cy="158.6" r="6" fill="#257de0"/></g>
+<text x="208.7" y="163.6" font-size="14" text-anchor="start" fill="#191919">Rust</text>
+<g><title>Go: 0.03 ms, 204 lines</title><circle cx="259.4" cy="338.6" r="6" fill="#257de0"/></g>
+<text x="259.4" y="322.6" font-size="14" text-anchor="middle" fill="#191919">Go</text>
+<g><title>C++: 0.04 ms, 187 lines</title><circle cx="305.4" cy="365.0" r="6" fill="#257de0"/></g>
+<text x="319.4" y="370.0" font-size="14" text-anchor="start" fill="#191919">C++</text>
+<g><title>Dart: 0.06 ms, 206 lines</title><circle cx="370.1" cy="335.5" r="6" fill="#257de0"/></g>
+<text x="384.1" y="340.5" font-size="14" text-anchor="start" fill="#191919">Dart</text>
+<g><title>Java: 0.09 ms, 339 lines</title><rect x="429.3" y="123.6" width="11" height="11" rx="1.5" fill="#f47230"/></g>
+<text x="448.8" y="134.1" font-size="14" text-anchor="start" fill="#191919">Java</text>
+<g><title>Ruby: 0.11 ms, 131 lines</title><path d="M466.9 444.9 L473.9 456.9 L459.9 456.9 Z" fill="#00b894" stroke="#00b894" stroke-linejoin="round" stroke-width="1"/></g>
+<text x="480.9" y="456.9" font-size="14" text-anchor="start" fill="#191919">Ruby</text>
+<g><title>C#: 0.14 ms, 200 lines</title><rect x="499.9" y="339.3" width="11" height="11" rx="1.5" fill="#f47230"/></g>
+<text x="519.4" y="349.8" font-size="14" text-anchor="start" fill="#191919">C#</text>
+<g><title>Typescript: 0.24 ms, 172 lines</title><rect x="586.0" y="382.8" width="11" height="11" rx="1.5" fill="#f47230"/></g>
+<text x="605.5" y="393.3" font-size="14" text-anchor="start" fill="#191919">Typescript</text>
+<g><title>Haskell: 0.48 ms, 173 lines</title><circle cx="702.1" cy="386.7" r="6" fill="#257de0"/></g>
+<text x="702.1" y="370.7" font-size="14" text-anchor="middle" fill="#191919">Haskell</text>
+<g><title>Elixir: 0.62 ms, 174 lines</title><rect x="737.5" y="379.7" width="11" height="11" rx="1.5" fill="#f47230"/></g>
+<text x="743.0" y="409.2" font-size="14" text-anchor="middle" fill="#191919">Elixir</text>
+<g><title>Scala: 0.69 ms, 138 lines</title><rect x="754.6" y="435.5" width="11" height="11" rx="1.5" fill="#f47230"/></g>
+<text x="774.1" y="446.0" font-size="14" text-anchor="start" fill="#191919">Scala</text>
+<g><title>Python: 1.12 ms, 173 lines</title><path d="M837.4 379.7 L844.4 391.7 L830.4 391.7 Z" fill="#00b894" stroke="#00b894" stroke-linejoin="round" stroke-width="1"/></g>
+<text x="837.4" y="370.7" font-size="14" text-anchor="middle" fill="#191919">Python</text>
+<text x="84" y="584" font-size="12" fill="#666666">Intel Core Ultra 7 256V, Ubuntu 26.04, December 2026. Lines of code are counted with tokei (code lines only); the JSON loader, tests and build files are excluded.</text>
+<text x="84" y="602" font-size="12" fill="#666666">Times are each program's own median of 10 runs, printed to two decimals, so differences of a few hundredths of a millisecond are not meaningful.</text>
+<text x="84" y="620" font-size="12" fill="#666666">Dart was compiled ahead of time and Ruby ran with YJIT. Elixir races 8 search tasks on all cores by default; no other program added concurrency.</text>
+</svg>
