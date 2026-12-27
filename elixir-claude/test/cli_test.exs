@@ -1,56 +1,63 @@
-defmodule Hamiltonian.CLITest do
-  use ExUnit.Case, async: true
+defmodule Tour.CLITest do
+  use ExUnit.Case
 
-  alias Hamiltonian.CLI
+  import Tour.TestHelper
+  alias Tour.CLI
 
-  @median ~r/\AMedian time: \d+\.\d\d ms\z/
-
-  defp run(args), do: CLI.run(["--file", Support.states_file() | args])
+  defp run(args) do
+    case CLI.run(["--file", states_file() | args]) do
+      {:ok, output} -> {:ok, IO.iodata_to_binary(output)}
+      error -> error
+    end
+  end
 
   defp lines(args) do
-    assert {:ok, output} = run(args)
-    String.split(output, "\n")
+    {:ok, output} = run(args)
+    String.split(output, "\n", trim: true)
   end
 
-  test "prints the route then the median time" do
+  test "prints a route from wdc, then the median time" do
     assert [route, time] = lines([])
-    assert String.starts_with?(route, "wdc->")
-    assert Support.valid_route?(Support.usa(), "wdc", String.split(route, "->"))
-    assert time =~ @median
+    assert valid_route?(us(), "wdc", String.split(route, "->"))
+    assert time =~ ~r/^Median time: \d+\.\d\d ms$/
   end
 
-  test "accepts a start region and a list of regions" do
-    assert [route, _] = lines(["--start", "md", "--regions", "wdc,md,va", "--threads", "2"])
-    assert route in ["md->wdc->va", "md->va->wdc"]
+  test "accepts another start and list of regions" do
+    assert ["de->md->wdc", _] = lines(["--start", "de", "--regions", "wdc,md,de"])
   end
 
   test "says when there is no route" do
-    assert ["No route exists", time] = lines(["--start", "ny"])
-    assert time =~ @median
+    assert ["No route exists", "Median time: " <> _] = lines(["--regions", "wdc,me"])
   end
 
-  test "rejects bad arguments" do
-    for args <- [
-          ["--threads", "0"],
-          ["--threads", "x"],
-          ["--bogus"],
-          ["--start", "zz"],
-          ["extra"]
-        ] do
-      assert {:error, _} = run(args)
-    end
+  test "reads whatever map it is given" do
+    path = Path.join(System.tmp_dir!(), "tour-#{System.unique_integer([:positive])}.json")
+
+    File.write!(path, ~s({"states": {"x": {"name": "X", "borders": ["y"]},
+                                     "y": {"name": "Y", "borders": ["x"]}}}))
+
+    on_exit(fn -> File.rm(path) end)
+
+    assert {:ok, output} = CLI.run(["--file", path, "--start", "y"])
+    assert IO.iodata_to_binary(output) =~ "y->x\n"
   end
 
-  # End to end, from a clean build, through run.sh from another directory.
+  test "reports errors" do
+    assert {:error, "start region zz" <> _} = run(["--start", "zz"])
+    assert {:error, "start region wdc" <> _} = run(["--regions", "md,va"])
+    assert {:error, "unknown region" <> _} = run(["--regions", "wdc,zz"])
+    assert {:error, "bad arguments" <> _} = run(["--nope"])
+    assert {:error, "bad arguments" <> _} = run(["extra"])
+  end
+
   @tag timeout: 120_000
-  test "run.sh builds and runs" do
+  test "run.sh builds and runs from another directory" do
     script = Path.expand("../run.sh", __DIR__)
 
-    for threads <- ["1", "4"] do
-      {out, 0} = System.cmd(script, ["--threads", threads], cd: System.tmp_dir!())
-      assert [route, time] = String.split(out, "\n", trim: true)
-      assert String.starts_with?(route, "wdc->")
-      assert time =~ @median
-    end
+    {output, 0} =
+      System.cmd(script, ["--start", "me"], cd: System.tmp_dir!(), env: [{"MIX_ENV", nil}])
+
+    assert [route, "Median time: " <> _] = String.split(output, "\n", trim: true)
+    assert valid_route?(us(), "me", String.split(route, "->"))
   end
 end

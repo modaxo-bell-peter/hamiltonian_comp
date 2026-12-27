@@ -1,14 +1,6 @@
-#!/bin/sh
-# Builds the program if its sources have changed, then runs it with the given arguments.
-set -eu
-dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-jar="$dir/target/hamiltonian.jar"
-
-if [ ! -f "$jar" ] || [ -n "$(find "$dir/project.scala" "$dir/loader.scala" "$dir/solver.scala" "$dir/main.scala" -newer "$jar")" ]; then
-    mkdir -p "$dir/target"
-    scala-cli --power package --server=false --assembly --force --quiet \
-        --main-class hamiltonian -o "$jar" \
-        "$dir/project.scala" "$dir/loader.scala" "$dir/solver.scala" "$dir/main.scala" >&2
-fi
-
-exec java -XX:+UseSerialGC -Dapp.dir="$dir" -jar "$jar" "$@"
+#!/usr/bin/env bash
+# Builds (if needed) and runs the route finder. Requires scala-cli.
+set -euo pipefail
+dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+export TOUR_DATA="$dir/states.json"
+exec scala-cli run -q "$dir"/{project,loader,finder,cli,main}.scala -- "$@"

@@ -1,22 +1,23 @@
 CXX ?= g++
 CXXFLAGS ?= -std=c++23 -O3 -march=native -Wall -Wextra -Wpedantic
-override CXXFLAGS += -pthread
+LIB = loader.cpp solver.cpp
+HEADERS = loader.hpp solver.hpp
 
-headers := loader.hpp solver.hpp
+all: build/tour build/tests
 
-build/tour: main.cpp loader.cpp solver.cpp $(headers) Makefile | build
-	$(CXX) $(CXXFLAGS) -o $@ $(filter %.cpp,$^)
+build/tour: main.cpp $(LIB) $(HEADERS) Makefile
+	@mkdir -p build
+	$(CXX) $(CXXFLAGS) -o $@ main.cpp $(LIB)
 
-build/tests: tests/tests.cpp loader.cpp solver.cpp $(headers) Makefile | build
-	$(CXX) $(CXXFLAGS) -I. -o $@ $(filter %.cpp,$^)
+build/tests: tests/tests.cpp $(LIB) $(HEADERS) Makefile
+	@mkdir -p build
+	$(CXX) $(CXXFLAGS) -I. -o $@ tests/tests.cpp $(LIB)
 
-build:
-	mkdir -p build
-
-.PHONY: test clean
 test: build/tour build/tests
 	./build/tests states.json
 	./tests/cli_test.sh
 
 clean:
 	rm -rf build
+
+.PHONY: all test clean

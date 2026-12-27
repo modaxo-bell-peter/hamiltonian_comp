@@ -68,19 +68,13 @@ are all you need.
 - The algorithm should play to the strengths of the language being implemented
 - The program must also work if it is given a different start region, or a different
   list of regions of interest, without any change to its code.
-- Consider whether an implementation that exploits multiple cores is possible in the chosen
-  language
 - Write suitable test cases to ensure the code works against all of these requirements
 - Keep the code that reads and validates `states.json` in its own source file, named
   `loader` with the language's usual extension, so that it is separate from the code that
   finds the route.  Keep the tests in their own files or directory.
-- The program takes an optional `--threads N` argument, default 1.  With 1 it must be
-  single-threaded.  With more it should use up to that many cores, in whatever way suits
-  the language.  If the language cannot run work in parallel, accept the option and print
-  a line saying so.
 - Measure the performance of the route finder alone, excluding the time to start the
   program and to read the file.  Run it 10 times and, as the last line printed, report
   the median in exactly this form: `Median time: 12.34 ms`.
 - Provide an executable script `run.sh` in this directory.  It builds the program if the
   language needs that and then runs it, passing all of its own arguments to the program,
-  so that `./run.sh --threads 4` works from a clean checkout.
+  so that `./run.sh` works from a clean checkout.

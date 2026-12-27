@@ -2,52 +2,56 @@ using System.Text.Json;
 
 namespace Tour;
 
-/// <summary>The map file, or a request made of it, is not usable.</summary>
-public sealed class MapException(string message) : Exception(message);
+/// <summary>The data file is missing, unreadable or not a consistent map.</summary>
+public sealed class MapException(string message, Exception? inner = null) : Exception(message, inner);
 
-/// <summary>
-/// A validated map. Regions are numbered 0..Count-1; borders are mutual and never
-/// refer to the region itself.
-/// </summary>
-public sealed record RegionMap(IReadOnlyList<string> Codes, IReadOnlyList<int[]> Borders)
+/// <summary>A validated map. Regions are numbered 0..Count-1 in file order.</summary>
+public sealed class RegionMap
 {
+    private readonly Dictionary<string, int> _index;
+
+    private RegionMap(string[] codes, int[][] neighbours)
+    {
+        Codes = codes;
+        Neighbours = neighbours;
+        _index = Enumerable.Range(0, codes.Length).ToDictionary(i => codes[i], StringComparer.Ordinal);
+    }
+
+    public IReadOnlyList<string> Codes { get; }
+
+    /// <summary>Neighbours[i] lists the regions that share a border with region i.</summary>
+    public int[][] Neighbours { get; }
+
     public int Count => Codes.Count;
 
-    public int IndexOf(string code)
-    {
-        for (int i = 0; i < Codes.Count; i++)
-            if (Codes[i] == code) return i;
-        throw new MapException($"unknown region '{code}'");
-    }
+    public int IndexOf(string code) =>
+        _index.TryGetValue(code, out int i) ? i : throw new MapException($"unknown region '{code}'");
 
-    /// <summary>The map made of only the given regions and the borders between them.</summary>
+    /// <summary>The map containing only the given regions and the borders between them.</summary>
     public RegionMap Restrict(IEnumerable<string> codes)
     {
-        int[] kept = codes.Select(IndexOf).Distinct().ToArray();
-        var renumber = new Dictionary<int, int>();
-        foreach (int old in kept) renumber.Add(old, renumber.Count);
+        int[] keep = codes.Select(IndexOf).Distinct().ToArray();
+        var renumber = new int[Count];
+        Array.Fill(renumber, -1);
+        for (int i = 0; i < keep.Length; i++) renumber[keep[i]] = i;
 
         return new RegionMap(
-            kept.Select(old => Codes[old]).ToArray(),
-            kept.Select(old => Borders[old].Where(renumber.ContainsKey).Select(n => renumber[n]).ToArray())
-                .ToArray());
+            keep.Select(old => Codes[old]).ToArray(),
+            keep.Select(old => Neighbours[old].Select(n => renumber[n]).Where(n => n >= 0).ToArray()).ToArray());
     }
-}
 
-public static class Loader
-{
     public static RegionMap Load(string path)
     {
-        string text;
+        string json;
         try
         {
-            text = File.ReadAllText(path);
+            json = File.ReadAllText(path);
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
         {
-            throw new MapException($"cannot read '{path}': {e.Message}");
+            throw new MapException($"cannot read '{path}': {e.Message}", e);
         }
-        return Parse(text);
+        return Parse(json);
     }
 
     public static RegionMap Parse(string json)
@@ -55,43 +59,41 @@ public static class Loader
         try
         {
             using var document = JsonDocument.Parse(json);
-            return Read(document.RootElement);
+            return Build(document.RootElement);
         }
         catch (JsonException e)
         {
-            throw new MapException($"invalid JSON: {e.Message}");
+            throw new MapException($"invalid JSON: {e.Message}", e);
         }
     }
 
-    private static RegionMap Read(JsonElement root)
+    private static RegionMap Build(JsonElement root)
     {
-        JsonElement states = Member(root, "states", JsonValueKind.Object, "the document");
+        var states = Property(root, "states", JsonValueKind.Object, "the top level");
 
         var codes = new List<string>();
-        var index = new Dictionary<string, int>();
-        var listed = new List<List<string>>();
-        foreach (JsonProperty state in states.EnumerateObject())
+        var borderCodes = new List<string[]>();
+        var index = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var region in states.EnumerateObject())
         {
-            string code = state.Name;
-            if (code.Length == 0) throw new MapException("empty region code");
+            string code = region.Name;
+            if (code.Length == 0) throw new MapException("a region has an empty code");
             if (!index.TryAdd(code, codes.Count)) throw new MapException($"region '{code}' appears twice");
-            codes.Add(code);
 
-            Member(state.Value, "name", JsonValueKind.String, $"region '{code}'");
-            var borders = new List<string>();
-            foreach (JsonElement border in Member(state.Value, "borders", JsonValueKind.Array, $"region '{code}'").EnumerateArray())
-            {
-                if (border.ValueKind != JsonValueKind.String)
-                    throw new MapException($"region '{code}' has a border that is not a string");
-                borders.Add(border.GetString()!);
-            }
-            listed.Add(borders);
+            Property(region.Value, "name", JsonValueKind.String, $"region '{code}'");
+            var borders = Property(region.Value, "borders", JsonValueKind.Array, $"region '{code}'");
+            codes.Add(code);
+            borderCodes.Add(borders.EnumerateArray().Select(b =>
+                b.ValueKind == JsonValueKind.String
+                    ? b.GetString()!
+                    : throw new MapException($"region '{code}' has a border that is not a string")).ToArray());
         }
 
-        var sets = listed.Select(_ => new HashSet<int>()).ToArray();
+        var sets = new HashSet<int>[codes.Count];
         for (int i = 0; i < codes.Count; i++)
         {
-            foreach (string other in listed[i])
+            sets[i] = [];
+            foreach (string other in borderCodes[i])
             {
                 if (!index.TryGetValue(other, out int j))
                     throw new MapException($"region '{codes[i]}' borders unknown region '{other}'");
@@ -99,18 +101,19 @@ public static class Loader
                 if (!sets[i].Add(j)) throw new MapException($"region '{codes[i]}' lists '{other}' twice");
             }
         }
+
         for (int i = 0; i < codes.Count; i++)
             foreach (int j in sets[i])
                 if (!sets[j].Contains(i))
-                    throw new MapException($"'{codes[i]}' borders '{codes[j]}' but not the other way round");
+                    throw new MapException($"border '{codes[i]}' -> '{codes[j]}' is not mutual");
 
-        return new RegionMap(codes.ToArray(), listed.Select(l => l.Select(c => index[c]).ToArray()).ToArray());
+        return new RegionMap(codes.ToArray(), sets.Select(s => s.Order().ToArray()).ToArray());
     }
 
-    private static JsonElement Member(JsonElement parent, string name, JsonValueKind kind, string where)
-    {
-        if (parent.ValueKind != JsonValueKind.Object || !parent.TryGetProperty(name, out JsonElement value) || value.ValueKind != kind)
-            throw new MapException($"{where} needs a '{name}' {kind.ToString().ToLowerInvariant()}");
-        return value;
-    }
+    private static JsonElement Property(JsonElement parent, string name, JsonValueKind kind, string where) =>
+        parent.ValueKind == JsonValueKind.Object
+        && parent.TryGetProperty(name, out var value)
+        && value.ValueKind == kind
+            ? value
+            : throw new MapException($"{where} needs a '{name}' property of type {kind}");
 }

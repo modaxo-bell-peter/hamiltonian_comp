@@ -1,13 +1,11 @@
 #!/usr/bin/env bash
-# Build (installing the TypeScript compiler on first use) and run the route finder.
+# Installs the compiler if needed, builds, and runs the program with the given arguments.
 set -euo pipefail
-
-dir="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
-
-# Build messages go to stderr so that stdout holds only the program's output.
-if [[ ! -x "$dir/node_modules/.bin/tsc" ]]; then
-    (cd "$dir" && npm ci --no-audit --no-fund) >&2
-fi
-"$dir/node_modules/.bin/tsc" -p "$dir" >&2
-
-exec node "$dir/build/src/main.js" "$@"
+dir="$(cd "$(dirname "$0")" && pwd)"
+# Build output goes to stderr so that stdout holds only the program's output.
+(
+  cd "$dir"
+  [ -x node_modules/.bin/tsc ] || npm ci --no-audit --no-fund
+  npm run --silent build
+) >&2
+exec node "$dir/dist/src/main.js" "$@"

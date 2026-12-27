@@ -1,49 +1,51 @@
 import '../lib/loader.dart';
 import 'support.dart';
 
+/// Passes if [body] throws a [MapError] mentioning [fragment].
+void rejects(void Function() body, String fragment) {
+  try {
+    body();
+  } on MapError catch (e) {
+    check(e.message.contains(fragment), 'wrong message: ${e.message}');
+    return;
+  }
+  check(false, 'no MapError');
+}
+
 void loaderTests() {
-  test('loads the supplied data', () {
+  test('supplied data has 49 regions', () {
     final map = loadMap('states.json');
-    checkEquals(map.length, 49);
-    checkEquals(map.names[map.indexOf('wdc')], 'District of Columbia');
-    checkEquals(
-      {for (final i in map.borders[map.indexOf('wdc')]) map.codes[i]},
-      {'md', 'va'},
-    );
+    equals(map.codes.length, 49);
+    equals(map.neighbours[map.indexOf('wdc')].map((i) => map.codes[i]).toSet(),
+        {'md', 'va'});
   });
 
-  test('rejects invalid files', () {
-    const bad = {
-      'nonsense': 'not valid JSON',
-      '[]': '"states"',
-      '{"states": []}': '"states"',
-      '{"states": {"a": 1}}': 'needs a "name"',
-      '{"states": {"a": {"name": "A"}}}': 'needs a "name"',
-      '{"states": {"a": {"name": "A", "borders": ["z"]}}}': 'unknown region',
-      '{"states": {"a": {"name": "A", "borders": ["a"]}}}': 'borders itself',
-      '{"states": {"a": {"name": "A", "borders": ["b", "b"]},'
-              '"b": {"name": "B", "borders": ["a"]}}}':
-          'twice',
-      '{"states": {"a": {"name": "A", "borders": ["b"]},'
-              '"b": {"name": "B", "borders": []}}}':
-          'not the reverse',
-    };
-    for (final MapEntry(key: text, value: error) in bad.entries) {
-      checkThrows<MapException>(() => parseMap(text), error);
-    }
-    checkThrows<MapException>(() => loadMap('missing.json'), 'cannot read');
+  const bad = {
+    'not json': 'invalid JSON',
+    '[]': '"states" object',
+    '{"states": []}': '"states" object',
+    '{"states": {"a": {"borders": []}}}': 'string "name"',
+    '{"states": {"a": {"name": "A", "borders": "b"}}}': 'list "borders"',
+    '{"states": {"a": {"name": "A", "borders": ["z"]}}}': 'unknown region',
+    '{"states": {"a": {"name": "A", "borders": [1]}}}': 'unknown region',
+    '{"states": {"a": {"name": "A", "borders": ["a"]}}}': 'borders itself',
+    '{"states": {"a": {"name": "A", "borders": ["b", "b"]},'
+        '"b": {"name": "B", "borders": ["a"]}}}': 'twice',
+    '{"states": {"a": {"name": "A", "borders": ["b"]},'
+        '"b": {"name": "B", "borders": []}}}': 'not the reverse',
+  };
+  bad.forEach((text, fragment) {
+    test('rejects $text', () => rejects(() => parseMap(text), fragment));
   });
 
-  test('restricts to the regions of interest', () {
-    final map = parseMap(
-      mapJson(['a-b', 'b-c', 'c-a']),
-    ).restrictedTo(['c', 'a']);
-    checkEquals(map.codes, ['c', 'a']);
-    checkEquals(map.borders, [
-      [1],
-      [0],
-    ]);
-    checkThrows<MapException>(() => map.restrictedTo(['b']), 'unknown region');
-    checkThrows<MapException>(() => map.restrictedTo(['a', 'a']), 'twice');
+  test('missing file', () => rejects(() => loadMap('nope.json'), 'cannot read'));
+
+  test('restriction keeps only borders between chosen regions', () {
+    final map = loadMap('states.json').restrictedTo(['va', 'wdc', 'md', 'va']);
+    equals(map.codes.toList()..sort(), ['md', 'va', 'wdc']);
+    equals(map.neighbours.map((s) => s.length).toList(), [2, 2, 2]);
   });
+
+  test('restriction rejects unknown regions',
+      () => rejects(() => loadMap('states.json').restrictedTo(['xx']), 'xx'));
 }

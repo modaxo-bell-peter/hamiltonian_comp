@@ -1,51 +1,58 @@
-/// Command-line handling, timing and output.
+/// Command line handling, output and timing.
 library;
 
-import 'dart:io';
-
+import 'finder.dart';
 import 'loader.dart';
-import 'parallel.dart';
 
 const usage = '''
-usage: run.sh [--threads N] [--start CODE] [--regions CODE,CODE,...] [--file PATH]
-  --threads N     use up to N cores (default 1)
-  --start CODE    region to start from (default wdc)
-  --regions LIST  visit only these regions; must include the start
-  --file PATH     map to read (default states.json)''';
+usage: run.sh [--data FILE] [--start CODE] [--regions CODE,CODE,...]
 
-const runs = 10;
+  --data FILE      map to read (default: states.json beside run.sh)
+  --start CODE     region the route starts in (default: wdc)
+  --regions LIST   visit only these regions (default: all in the map)
+  --help           show this message''';
+
+const timedRuns = 10;
 
 class Options {
-  int threads = 1;
+  String data = 'states.json';
   String start = 'wdc';
   List<String>? regions;
-  String file = 'states.json';
+  bool help = false;
 }
 
-/// Throws [FormatException] on bad arguments. A repeated option takes its last
-/// value, which lets run.sh supply a default that the caller can override.
+/// Parses `--name value` and `--name=value`. A repeated option replaces the
+/// earlier one. Throws [FormatException] on anything else.
 Options parseOptions(List<String> args) {
   final options = Options();
-  for (var i = 0; i < args.length; i += 2) {
-    final name = args[i];
-    if (!const {'--threads', '--start', '--regions', '--file'}.contains(name)) {
-      throw FormatException('unknown argument "$name"');
+  for (var i = 0; i < args.length; i++) {
+    final equals = args[i].indexOf('=');
+    final name = equals < 0 ? args[i] : args[i].substring(0, equals);
+    if (name == '--help' && equals < 0) {
+      options.help = true;
+      continue;
     }
-    if (i + 1 == args.length) throw FormatException('$name needs a value');
-    final value = args[i + 1];
+    if (!const {'--data', '--start', '--regions'}.contains(name)) {
+      throw FormatException('unknown argument "${args[i]}"');
+    }
+    final String value;
+    if (equals >= 0) {
+      value = args[i].substring(equals + 1);
+    } else if (i + 1 < args.length) {
+      value = args[++i];
+    } else {
+      throw FormatException('$name needs a value');
+    }
     switch (name) {
-      case '--threads':
-        final threads = int.tryParse(value);
-        if (threads == null || threads < 1) {
-          throw FormatException('--threads needs a positive whole number');
-        }
-        options.threads = threads;
+      case '--data':
+        options.data = value;
       case '--start':
         options.start = value;
       case '--regions':
-        options.regions = [for (final c in value.split(',')) c.trim()];
-      case '--file':
-        options.file = value;
+        options.regions = [
+          for (final code in value.split(','))
+            if (code.trim().isNotEmpty) code.trim(),
+        ];
     }
   }
   return options;
@@ -59,44 +66,43 @@ double median(List<double> values) {
       : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
-/// Runs the program and returns its exit status.
-Future<int> run(List<String> args, StringSink out, StringSink err) async {
-  final RegionMap map;
-  final int start;
-  final int threads;
+/// Runs the program, writing lines to [out] and [err]; returns the exit code.
+int runCli(List<String> args, StringSink out, StringSink err) {
   try {
     final options = parseOptions(args);
-    var loaded = loadMap(options.file);
-    if (options.regions case final regions?) {
-      loaded = loaded.restrictedTo(regions);
+    if (options.help) {
+      out.writeln(usage);
+      return 0;
     }
-    map = loaded;
-    start = map.indexOf(options.start);
-    // Workers beyond the number of cores would only get in each other's way.
-    threads = options.threads.clamp(1, Platform.numberOfProcessors);
+    var map = loadMap(options.data);
+    final wanted = options.regions;
+    if (wanted != null) map = map.restrictedTo(wanted);
+    final start = map.indexOf(options.start);
+    if (map.codes.length > maxRegions) {
+      throw MapError('at most $maxRegions regions can be searched, '
+          'got ${map.codes.length}');
+    }
+
+    // Only the search is timed; each run starts with no remembered state.
+    List<int>? route;
+    final times = <double>[];
+    final watch = Stopwatch()..start();
+    for (var run = 0; run < timedRuns; run++) {
+      watch.reset();
+      route = findRoute(map.neighbours, start);
+      times.add(watch.elapsedTicks * 1000 / watch.frequency);
+    }
+
+    out.writeln(route == null
+        ? 'No route exists'
+        : route.map((i) => map.codes[i]).join('->'));
+    out.writeln('Median time: ${median(times).toStringAsFixed(2)} ms');
+    return 0;
   } on FormatException catch (e) {
     err.writeln('error: ${e.message}\n$usage');
     return 2;
-  } on MapException catch (e) {
-    err.writeln('error: $e');
+  } on MapError catch (e) {
+    err.writeln('error: ${e.message}');
     return 1;
   }
-
-  List<int>? route;
-  final times = <double>[];
-  for (var i = 0; i < runs; i++) {
-    final watch = Stopwatch()..start();
-    final found = await findRoute(map, start, threads);
-    watch.stop();
-    times.add(watch.elapsedMicroseconds / 1000);
-    if (i == 0) route = found;
-  }
-
-  out.writeln(
-    route == null
-        ? 'No route exists'
-        : [for (final region in route) map.codes[region]].join('->'),
-  );
-  out.writeln('Median time: ${median(times).toStringAsFixed(2)} ms');
-  return 0;
 }

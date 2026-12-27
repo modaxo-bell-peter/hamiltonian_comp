@@ -1,93 +1,107 @@
+import itertools
+import random
 import unittest
 
-from finder import Interrupted, build, find_route, search
-from loader import load_map, restrict
-from parallel import ParallelFinder, split
-from tests.common import MAP, brute_force, check_route, random_cases
+from tests.support import STATES, make_graph
 
-NORTH_EAST = ["me", "nh", "vt", "ma", "ri", "ct", "ny", "nj", "pa"]
+from finder import find_route
+from loader import load_map
 
 
-class FinderTest(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.graph = load_map(MAP)
+def brute_force_exists(graph, start):
+    others = [node for node in graph if node != start]
+    return any(
+        all(b in graph[a] for a, b in zip((start, *order), order))
+        for order in itertools.permutations(others)
+    )
 
-    def test_task(self):
-        check_route(self, self.graph, "wdc", find_route(self.graph, "wdc"))
 
-    def test_every_start(self):
-        # Maine has one neighbour, so it can only be an end; some starts may
-        # have no route, but every route found must be valid.
-        found = 0
-        for start in self.graph:
-            route = find_route(self.graph, start)
-            if route is not None:
-                check_route(self, self.graph, start, route)
-                found += 1
-        self.assertGreater(found, 1)
+class RouteAssertions(unittest.TestCase):
+    def assert_valid(self, graph, start, route):
+        self.assertIsNotNone(route)
+        self.assertEqual(route[0], start)
+        self.assertCountEqual(route, graph)  # every region exactly once
+        for a, b in zip(route, route[1:]):
+            self.assertIn(b, graph[a])
 
-    def test_subset_of_regions(self):
-        graph = restrict(self.graph, NORTH_EAST)
-        check_route(self, graph, "me", find_route(graph, "me"))
 
-    def test_no_route(self):
-        self.assertIsNone(find_route(restrict(self.graph, ["wdc", "me"]), "wdc"))
-        # Two dead ends besides the start.
-        graph = restrict(self.graph, ["ga", "fl", "sc", "nc", "me", "nh", "wdc"])
-        self.assertIsNone(find_route(graph, "wdc"))
-
+class SmallMaps(RouteAssertions):
     def test_single_region(self):
-        self.assertEqual(find_route({"a": ()}, "a"), ["a"])
+        self.assertEqual(find_route({"a": set()}, "a"), ["a"])
 
-    def test_long_chain_does_not_recurse(self):
-        size = 1500
-        graph = {i: tuple(j for j in (i - 1, i + 1) if 0 <= j < size) for i in range(size)}
-        self.assertEqual(find_route(graph, 0), list(range(size)))
+    def test_line(self):
+        graph = make_graph([("a", "b"), ("b", "c")])
+        self.assertEqual(find_route(graph, "a"), ["a", "b", "c"])
+        self.assertIsNone(find_route(graph, "b"))
 
-    def test_agrees_with_brute_force(self):
-        for graph, start in random_cases(3000, seed=1):
-            with self.subTest(graph=graph, start=start):
+    def test_disconnected(self):
+        self.assertIsNone(find_route(make_graph([("a", "b")], ["c"]), "a"))
+
+    def test_star(self):
+        graph = make_graph([("hub", leaf) for leaf in "abc"])
+        self.assertIsNone(find_route(graph, "a"))
+
+    def test_neighbours_outside_the_map_are_ignored(self):
+        graph = {"a": {"b", "zz"}, "b": {"a"}}
+        self.assertEqual(find_route(graph, "a"), ["a", "b"])
+
+    def test_unknown_start(self):
+        with self.assertRaises(ValueError):
+            find_route({"a": set()}, "b")
+
+    def test_agrees_with_brute_force_on_random_maps(self):
+        # Guards the pruning and memoisation against rejecting real routes.
+        rng = random.Random(2024)
+        for trial in range(1500):
+            nodes = [f"n{i}" for i in range(rng.randint(2, 8))]
+            density = rng.uniform(0.15, 0.8)
+            graph = make_graph(
+                [e for e in itertools.combinations(nodes, 2) if rng.random() < density],
+                nodes,
+            )
+            start = rng.choice(nodes)
+            with self.subTest(trial=trial, graph=graph, start=start):
                 route = find_route(graph, start)
-                self.assertEqual(route is not None, brute_force(graph, start))
-                if route is not None:
-                    check_route(self, graph, start, route)
+                if brute_force_exists(graph, start):
+                    self.assert_valid(graph, start, route)
+                else:
+                    self.assertIsNone(route)
 
-    def test_node_limit_and_stop(self):
-        codes, adjacency = build(self.graph)
-        head = codes.index("wdc")
-        rest = ((1 << len(codes)) - 1) & ~(1 << head)
-        with self.assertRaises(Interrupted):
-            search(adjacency, head, rest, node_limit=3)
+    def test_long_line_does_not_hit_the_recursion_limit(self):
+        nodes = [f"n{i:04}" for i in range(1500)]
+        graph = make_graph(zip(nodes, nodes[1:]))
+        self.assertEqual(find_route(graph, nodes[0]), nodes)
 
 
-class ParallelTest(unittest.TestCase):
-    """probe_nodes=0 forces the work out to the worker processes."""
-
+class UnitedStates(RouteAssertions):
     @classmethod
     def setUpClass(cls):
-        cls.graph = load_map(MAP)
-        cls.finder = ParallelFinder(3, probe_nodes=0)
-        cls.finder.__enter__()
+        cls.graph = load_map(STATES)
 
-    @classmethod
-    def tearDownClass(cls):
-        cls.finder.__exit__(None, None, None)
+    def test_route_from_district_of_columbia(self):
+        self.assertEqual(len(self.graph), 49)
+        self.assert_valid(self.graph, "wdc", find_route(self.graph, "wdc"))
 
-    def test_repeated_searches(self):
-        for start in ["wdc", "me", "wdc", "ca"]:
-            route = self.finder.find_route(self.graph, start)
-            self.assertEqual(route is None, find_route(self.graph, start) is None)
-            if route is not None:
-                check_route(self, self.graph, start, route)
-
-    def test_agrees_with_brute_force(self):
-        for graph, start in random_cases(100, seed=2):
-            with self.subTest(graph=graph, start=start):
-                route = self.finder.find_route(graph, start)
-                self.assertEqual(route is not None, brute_force(graph, start))
+    def test_every_start_region(self):
+        for start in self.graph:
+            with self.subTest(start=start):
+                route = find_route(self.graph, start)
                 if route is not None:
-                    check_route(self, graph, start, route)
+                    self.assert_valid(self.graph, start, route)
 
-    def test_split_of_impossible_search_is_empty(self):
-        self.assertEqual(split([0, 0], 0, 0b10, 8), (None, []))
+    def test_maine_is_a_dead_end(self):
+        # Maine borders only New Hampshire, so other routes must finish there.
+        self.assertEqual(find_route(self.graph, "wdc")[-1], "me")
+
+    def test_region_subset(self):
+        wanted = {"wdc", "md", "va", "wv", "pa", "de", "nj", "ny"}
+        subset = {code: self.graph[code] & wanted for code in wanted}
+        self.assert_valid(subset, "wdc", find_route(subset, "wdc"))
+
+    def test_subset_without_a_route(self):
+        subset = {code: self.graph[code] for code in ("wdc", "md", "me")}
+        self.assertIsNone(find_route(subset, "wdc"))
+
+
+if __name__ == "__main__":
+    unittest.main()

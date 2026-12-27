@@ -1,105 +1,99 @@
-defmodule Hamiltonian.FinderTest do
+defmodule Tour.FinderTest do
   use ExUnit.Case, async: true
 
-  alias Hamiltonian.{Finder, Loader}
-  import Support
+  import Tour.TestHelper
+  alias Tour.{Finder, Loader}
 
-  @threads [1, 4]
+  defp check(graph, start, workers \\ 2) do
+    case Finder.find(graph, start, workers) do
+      {:ok, path} ->
+        assert valid_route?(graph, start, path), inspect({graph, start, path})
+        true
 
-  defp assert_route(graph, start, threads) do
-    assert {:ok, route} = Finder.find(graph, start, threads)
-    assert valid_route?(graph, start, route)
-    route
-  end
-
-  for threads <- @threads do
-    test "tours the supplied map from wdc (#{threads} threads)" do
-      assert length(assert_route(usa(), "wdc", unquote(threads))) == 49
-    end
-
-    test "every start region gets a valid answer (#{threads} threads)" do
-      usa = usa()
-
-      results =
-        for start <- Map.keys(usa) do
-          case Finder.find(usa, start, unquote(threads)) do
-            {:ok, route} ->
-              assert valid_route?(usa, start, route), "bad route from #{start}"
-              :route
-
-            :none ->
-              :none
-          end
-        end
-
-      assert :route in results
-    end
-
-    test "New York splits the map, so no route starts there (#{threads} threads)" do
-      assert Finder.find(usa(), "ny", unquote(threads)) == :none
-    end
-
-    test "works on a subset of regions (#{threads} threads)" do
-      {:ok, west} = Loader.restrict(usa(), ~w(wa or ca id nv ut az))
-      assert_route(west, "wa", unquote(threads))
-    end
-
-    test "agrees with brute force on random graphs (#{threads} threads)" do
-      :rand.seed(:exsss, {1, 2, 3})
-
-      for _ <- 1..1500 do
-        n = 1 + :rand.uniform(8)
-        p = 0.15 + :rand.uniform() * 0.5
-        edges = for a <- 1..n, b <- 1..n, a < b, :rand.uniform() < p, do: {a, b}
-        g = graph(1..n, edges)
-        expected = brute?(g, 1, MapSet.new([1]))
-
-        case Finder.find(g, 1, unquote(threads)) do
-          {:ok, route} -> assert expected and valid_route?(g, 1, route), inspect(g)
-          :none -> refute expected, inspect(g)
-        end
-      end
-    end
-
-    # The pruning cannot reject this at once, so it exercises backtracking and
-    # the memo: K(6,8) is biconnected but too unbalanced to have a path.
-    test "proves there is no route by exhaustive search (#{threads} threads)" do
-      g = graph(1..14, for(a <- 1..6, b <- 7..14, do: {a, b}))
-      assert Finder.find(g, 1, unquote(threads)) == :none
-    end
-
-    test "handles graphs wider than a machine word (#{threads} threads)" do
-      # A 10 x 10 grid: 100 vertices.
-      edges =
-        for(r <- 0..9, c <- 0..8, do: {r * 10 + c, r * 10 + c + 1}) ++
-          for r <- 0..8, c <- 0..9, do: {r * 10 + c, r * 10 + c + 10}
-
-      assert_route(graph(0..99, edges), 0, unquote(threads))
+      :none ->
+        false
     end
   end
 
-  test "a single region is a complete tour" do
+  test "solves the supplied problem" do
+    assert check(us(), "wdc")
+  end
+
+  # Maine has one neighbour, so unless a route starts there it must end there.
+  # From these regions that is impossible.
+  @no_route ~w(ct ga ma nh ny ri vt)
+
+  @tag timeout: 30_000
+  test "answers correctly and quickly from every start region" do
+    graph = us()
+
+    for start <- Map.keys(graph) do
+      assert {start, check(graph, start)} == {start, start not in @no_route}
+    end
+  end
+
+  test "single region" do
     assert Finder.find(%{"a" => []}, "a") == {:ok, ["a"]}
   end
 
   test "disconnected regions have no route" do
-    {:ok, apart} = Loader.restrict(usa(), ~w(wdc md me))
-    assert Finder.find(apart, "wdc") == :none
+    assert Finder.find(graph(~w(a b c), [{"a", "b"}]), "a") == :none
   end
 
-  test "one thread searches in the calling process, without spawning" do
-    parent = self()
-    :erlang.trace(parent, true, [:procs, {:tracer, spawn_link(fn -> relay(parent) end)}])
-    Finder.find(usa(), "wdc", 1)
-    :erlang.trace(parent, false, [:procs])
-    refute_receive {:traced, {:trace, _, :spawn, _, _}}, 100
+  test "two dead ends have no route" do
+    {:ok, graph} = Loader.restrict(us(), ~w(wdc md de va nc sc fl ga al))
+    assert Finder.find(graph(~w(a b c), [{"a", "b"}, {"a", "c"}]), "a") == :none
+    assert check(graph, "wdc") == brute_force?(graph, "wdc")
   end
 
-  defp relay(to) do
-    receive do
-      message -> send(to, {:traced, message})
+  test "handles more regions than fit in a machine word" do
+    names = Enum.map(1..150, &"r#{&1}")
+    chain = names |> Enum.chunk_every(2, 1, :discard) |> Enum.map(&List.to_tuple/1)
+    assert check(graph(names, chain), "r1")
+    refute check(graph(names, chain), "r2")
+  end
+
+  test "agrees with brute force on random graphs" do
+    :rand.seed(:exsss, {1, 2, 3})
+
+    for _ <- 1..1500 do
+      names = Enum.map(1..(1 + :rand.uniform(8)), &"v#{&1}")
+      density = :rand.uniform()
+      edges = for a <- names, b <- names, a < b, :rand.uniform() < density, do: {a, b}
+      g = graph(names, edges)
+      start = Enum.random(names)
+      assert check(g, start, 1) == brute_force?(g, start), inspect({g, start})
     end
+  end
 
-    relay(to)
+  test "agrees with brute force on random sets of US regions" do
+    :rand.seed(:exsss, {4, 5, 6})
+    us = us()
+
+    for _ <- 1..300 do
+      # Grow a connected set so that routes are reasonably common.
+      size = 2 + :rand.uniform(12)
+
+      codes =
+        Enum.reduce(2..size, [Enum.random(Map.keys(us))], fn _, set ->
+          Enum.uniq([Enum.random(us[Enum.random(set)]) | set])
+        end)
+
+      {:ok, g} = Loader.restrict(us, codes)
+      start = Enum.random(codes)
+      assert check(g, start) == brute_force?(g, start), inspect({codes, start})
+    end
+  end
+
+  @tag timeout: 60_000
+  test "finishes on large random sets of US regions" do
+    :rand.seed(:exsss, {7, 8, 9})
+    us = us()
+
+    for _ <- 1..200 do
+      codes = Enum.take_random(Map.keys(us), 30 + :rand.uniform(18))
+      {:ok, g} = Loader.restrict(us, ["wdc" | codes] |> Enum.uniq())
+      check(g, "wdc")
+    end
   end
 end

@@ -1,5 +1,6 @@
-name: hamiltonian_route
-description: Finds a route that visits every region of a map exactly once.
+name: tour
+description: Route that visits every region of a map exactly once.
 publish_to: none
+
 environment:
   sdk: ^3.8.0

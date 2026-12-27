@@ -1,6 +1,6 @@
 #!/bin/sh
-# Builds the program, then runs it with all the arguments given to this script.
+# Build (if needed) and run; all arguments are passed to the program.
 set -e
 dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-go -C "$dir" build -o "$dir/hamiltonian" .
-exec "$dir/hamiltonian" "$@"
+(cd "$dir" && go build -o tour .)
+exec "$dir/tour" "$@"

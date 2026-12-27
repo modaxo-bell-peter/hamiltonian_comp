@@ -1,12 +1,13 @@
 ExUnit.start()
 
-defmodule Support do
-  @moduledoc "Helpers shared by the tests, including an independent brute-force oracle."
+defmodule Tour.TestHelper do
+  @moduledoc "Route checking and a brute-force reference solver."
 
-  def states_file, do: Path.expand("../states.json", __DIR__)
+  @states Path.expand("../states.json", __DIR__)
+  def states_file, do: @states
 
-  def usa do
-    {:ok, graph} = Hamiltonian.Loader.load(states_file())
+  def us do
+    {:ok, graph} = Tour.Loader.load(@states)
     graph
   end
 
@@ -16,17 +17,16 @@ defmodule Support do
     end)
   end
 
-  def valid_route?(graph, start, route) do
-    hd(route) == start and
-      Enum.sort(route) == Enum.sort(Map.keys(graph)) and
-      route |> Enum.chunk_every(2, 1, :discard) |> Enum.all?(fn [a, b] -> b in graph[a] end)
+  def valid_route?(graph, start, path) do
+    hd(path) == start and
+      Enum.sort(path) == Enum.sort(Map.keys(graph)) and
+      path |> Enum.chunk_every(2, 1, :discard) |> Enum.all?(fn [a, b] -> b in graph[a] end)
   end
 
-  # Plain exhaustive search with no pruning: only for small graphs.
-  def brute?(graph, current, seen) do
+  def brute_force?(graph, at, seen \\ MapSet.new()) do
+    seen = MapSet.put(seen, at)
+
     MapSet.size(seen) == map_size(graph) or
-      Enum.any?(graph[current], fn n ->
-        n not in seen and brute?(graph, n, MapSet.put(seen, n))
-      end)
+      Enum.any?(graph[at], &(not MapSet.member?(seen, &1) and brute_force?(graph, &1, seen)))
   end
 end

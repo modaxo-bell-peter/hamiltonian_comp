@@ -1,66 +1,68 @@
 require "./spec_helper"
 
-private def run(*args)
-  output, error = IO::Memory.new, IO::Memory.new
-  status = Hamiltonian::CLI.run([*args].map(&.to_s), output, error)
-  {status, output.to_s.lines, error.to_s}
+private def cli(args = [] of String)
+  out_io, err_io = IO::Memory.new, IO::Memory.new
+  status = CLI.run(args, MAP, out: out_io, err: err_io)
+  {status, out_io.to_s.lines, err_io.to_s}
 end
 
-private TIMING = /\AMedian time: \d+\.\d\d ms\z/
-
-describe Hamiltonian::CLI do
-  it "defaults to one thread, starting at wdc" do
-    options = Hamiltonian::CLI.parse([] of String)
-    options.threads.should eq(1)
-    options.start.should eq("wdc")
-  end
-
+describe CLI do
   it "prints the route and then the median time" do
-    status, lines, _ = run("--threads", "1")
+    status, lines, _ = cli
     status.should eq(0)
     lines.size.should eq(2)
-    assert_route(STATES, "wdc", lines[0].split("->"))
-    lines[1].should match(TIMING)
+    assert_route(Loader.load(MAP), "wdc", lines[0].split("->"))
+    lines[1].should match(/\AMedian time: \d+\.\d\d ms\z/)
   end
 
-  it "accepts --threads, --start and --regions" do
-    status, lines, _ = run("--threads", 4, "--start", "nc", "--regions", "wdc,va,nc")
+  it "accepts a start region and a list of regions" do
+    status, lines, _ = cli(["--start", "va", "--regions", "wdc, md,va"])
     status.should eq(0)
-    lines[0].should eq("nc->va->wdc")
+    lines[0].should eq("va->wdc->md")
   end
 
-  it "says when there is no route" do
-    status, lines, _ = run("--regions", "wdc,me")
+  it "prints that no route exists" do
+    status, lines, _ = cli(["-r", "wdc,me"])
     status.should eq(0)
     lines[0].should eq("No route exists")
-    lines[1].should match(TIMING)
+    lines[1].should start_with("Median time: ")
   end
 
   it "reads another map file" do
     file = File.tempfile("map", ".json") do |io|
-      io << %({"states":{"x":{"name":"X","borders":["y"]},"y":{"name":"Y","borders":["x"]}}})
+      io << %({"states": {"x": {"name": "X", "borders": ["y"]}, "y": {"name": "Y", "borders": ["x"]}}})
     end
     begin
-      run("--file", file.path, "--start", "y")[1][0].should eq("y->x")
+      cli(["-s", "y", file.path])[1][0].should eq("y->x")
     ensure
       file.delete
     end
   end
 
-  [
-    ["--threads", "0"], ["--threads", "two"], ["--threads"], ["--bogus"], ["extra"],
-    ["--start", "zz"], ["--regions", "md,va"], ["--regions", "wdc,zz"], ["--file", "/nope"],
-  ].each do |args|
-    it "rejects #{args.join(' ')}" do
-      output, error = IO::Memory.new, IO::Memory.new
-      Hamiltonian::CLI.run(args, output, error).should eq(2)
-      error.to_s.should start_with("error: ")
-      output.to_s.should be_empty
+  it "fails cleanly on bad input" do
+    {
+      {["-s", "zz"], 1, "unknown region"},
+      {["-r", "md,va"], 1, "unknown region 'wdc'"},
+      {["/nonexistent.json"], 1, "cannot read"},
+      {["--bogus"], 2, "--bogus"},
+      {["--start"], 2, "--start"},
+      {["a.json", "b.json"], 2, "more than one"},
+    }.each do |(args, expected, message)|
+      out_io, err_io = IO::Memory.new, IO::Memory.new
+      CLI.run(args, MAP, out: out_io, err: err_io).should eq(expected)
+      out_io.to_s.should be_empty
+      err_io.to_s.should contain(message)
     end
   end
 
-  it "takes the median" do
-    Hamiltonian::CLI.median([3.0, 1.0, 2.0]).should eq(2.0)
-    Hamiltonian::CLI.median([4.0, 1.0, 3.0, 2.0]).should eq(2.5)
+  it "takes the median of an even number of values" do
+    CLI.median([4.0, 1.0, 3.0, 2.0]).should eq(2.5)
+  end
+
+  it "builds and runs through run.sh from another directory" do
+    output = IO::Memory.new
+    status = Process.run(File.join(ROOT, "run.sh"), ["-s", "me"], chdir: Dir.tempdir, output: output)
+    status.success?.should be_true
+    output.to_s.lines.last.should start_with("Median time: ")
   end
 end

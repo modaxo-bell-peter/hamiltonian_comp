@@ -1,58 +1,46 @@
-#!/bin/sh
+#!/bin/bash
 # End-to-end tests of run.sh.
 cd "$(dirname "$0")/.." || exit 1
+failures=0
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-failures=0
-fail() { echo "FAIL: $1"; failures=$((failures + 1)); }
 
-# Is the first line of $1 a valid route over $2 regions starting at $3?
-# Borders are re-read from states.json here, independently of the C++ loader.
-valid() {
-    awk -v want="$2" -v start="$3" '
-        FNR == NR {
-            if ($0 ~ /"borders"/) inside = 1
-            else if (inside && $0 ~ /]/) inside = 0
-            else if (inside) { gsub(/[ ",]/, ""); edge[code, $0] = 1 }
-            else if ($0 ~ /^    "[a-z]+": *\{/) { split($0, q, "\""); code = q[2] }
-            next
-        }
-        FNR == 1 {
-            n = split($0, r, "->")
-            if (n != want || r[1] != start) bad = 1
-            for (i = 1; i <= n; i++) if (seen[r[i]]++) bad = 1
-            for (i = 2; i <= n; i++) if (!((r[i-1], r[i]) in edge)) bad = 1
-        }
-        END { exit bad || !n }
-    ' states.json "$1"
+# expect NAME STATUS OUTPUT-REGEX ARGS...
+expect() {
+    local name=$1 status=$2 pattern=$3 output actual
+    shift 3
+    output=$(./run.sh "$@" 2>&1)
+    actual=$?
+    if [[ $actual != "$status" || ! $output =~ $pattern ]]; then
+        printf 'failed: %s (status %s)\n%s\n' "$name" "$actual" "$output"
+        failures=1
+    fi
 }
-timed() { tail -n 1 "$1" | grep -Eq '^Median time: [0-9]+\.[0-9]{2} ms$'; }
 
-for threads in "" "--threads 1" "--threads 8"; do
-    # shellcheck disable=SC2086
-    ./run.sh $threads >"$tmp/out" || fail "run $threads"
-    valid "$tmp/out" 49 wdc || fail "route $threads"
-    timed "$tmp/out" || fail "timing line $threads"
-    [ "$(wc -l <"$tmp/out")" -eq 2 ] || fail "line count $threads"
-done
+median=$'\n''Median time: [0-9]+\.[0-9][0-9] ms$'
 
-./run.sh --start me >"$tmp/out" && valid "$tmp/out" 49 me || fail "other start"
-./run.sh --start va --regions va,md,wdc >"$tmp/out" && valid "$tmp/out" 3 va || fail "other regions"
-./run.sh --start nh >"$tmp/out" || fail "no-route exit status"
-[ "$(head -n 1 "$tmp/out")" = "No route exists" ] || fail "no-route message"
-timed "$tmp/out" || fail "no-route timing line"
+expect "default run"     0 "^wdc(->[a-z]+){48}$median"
+expect "other start"     0 "^me(->[a-z]+){48}$median" --start me
+expect "region list"     0 "^wdc->(md->va|va->md)$median" --regions wdc,md,va
+expect "no route"        0 "^No route exists$median" --regions wdc,ca
+expect "unknown start"   1 "^error: " --start zz
+expect "start left out"  1 "^error: " --regions md,va
+expect "unknown region"  1 "^error: " --regions wdc,zz
+expect "empty list"      1 "^error: " --regions ""
+expect "missing map"     1 "^error: cannot read" --map "$tmp/none.json"
+expect "bad option"      2 "^usage: " --bogus
+expect "missing value"   2 "^usage: " --start
 
-# run.sh must work from elsewhere, and accept another data file.
-(cd "$tmp" && "$OLDPWD/run.sh" >out) && valid "$tmp/out" 49 wdc || fail "other directory"
-echo '{"states":{"x":{"name":"X","borders":["y"]},"y":{"name":"Y","borders":["x"]}}}' >"$tmp/two.json"
-[ "$(./run.sh --data "$tmp/two.json" --start y | head -n 1)" = "y->x" ] || fail "other data file"
+# The map is read at run time: a different file gives a different answer.
+cat > "$tmp/map.json" <<'JSON'
+{"states": {"x": {"name": "X", "borders": ["y"]},
+            "y": {"name": "Y", "borders": ["x", "z"]},
+            "z": {"name": "Z", "borders": ["y"]}}}
+JSON
+expect "other map"       0 "^x->y->z$median" --map "$tmp/map.json" --start x
 
-for bad in "--threads 0" "--threads x" "--threads 2x" "--threads" "--start zz" \
-           "--regions md,va" "--regions wdc,zz" "--data $tmp/none" "--bogus 1"; do
-    # shellcheck disable=SC2086
-    ./run.sh $bad >"$tmp/out" 2>"$tmp/err"
-    [ $? -eq 2 ] && [ -s "$tmp/err" ] && [ ! -s "$tmp/out" ] || fail "should reject: $bad"
-done
+# run.sh must work from any directory.
+(cd "$tmp" && "$OLDPWD/run.sh" | head -1 | grep -q '^wdc->') || { echo "failed: other directory"; failures=1; }
 
-[ "$failures" -eq 0 ] && echo "All command-line tests passed"
-[ "$failures" -eq 0 ]
+[[ $failures == 0 ]] && echo "All command line tests passed"
+exit $failures

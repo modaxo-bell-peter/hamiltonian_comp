@@ -2,117 +2,83 @@ package main
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
-	"io"
-	"maps"
 	"os"
 	"slices"
 )
 
-// Graph is an undirected map of regions. Vertex i has code Codes[i] and
-// neighbours Adj[i].
-type Graph struct {
-	Codes []string
-	Adj   [][]int
-	index map[string]int
+// Map is a validated set of regions and their borders.
+type Map struct {
+	Codes []string // sorted region codes
+	Adj   [][]int  // Adj[i] lists the indices bordering Codes[i], ascending
 }
 
-// Index returns the vertex number of a region code.
-func (g *Graph) Index(code string) (int, bool) {
-	i, ok := g.index[code]
-	return i, ok
+// Index returns the position of code in Codes.
+func (m *Map) Index(code string) (int, bool) {
+	return slices.BinarySearch(m.Codes, code)
 }
 
-type fileData struct {
-	States map[string]struct {
-		Name    string   `json:"name"`
-		Borders []string `json:"borders"`
-	} `json:"states"`
-}
-
-// LoadFile reads and validates the map stored in the named file.
-func LoadFile(path string) (*Graph, error) {
-	f, err := os.Open(path)
+// Load reads and validates a map file.
+func Load(path string) (*Map, error) {
+	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
 	}
-	defer f.Close()
-	g, err := Load(f)
+	m, err := Parse(data)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
-	return g, nil
+	return m, nil
 }
 
-// Load reads and validates a map. Vertices are numbered in code order, so the
-// result does not depend on the order of the file.
-func Load(r io.Reader) (*Graph, error) {
-	dec := json.NewDecoder(r)
-	var data fileData
-	if err := dec.Decode(&data); err != nil {
+// Parse validates the JSON text of a map.
+func Parse(data []byte) (*Map, error) {
+	var file struct {
+		States map[string]struct {
+			Name    string   `json:"name"`
+			Borders []string `json:"borders"`
+		} `json:"states"`
+	}
+	if err := json.Unmarshal(data, &file); err != nil {
 		return nil, fmt.Errorf("invalid JSON: %w", err)
 	}
-	if _, err := dec.Token(); err != io.EOF {
-		return nil, errors.New("invalid JSON: unexpected data after the top-level object")
-	}
-	if len(data.States) == 0 {
-		return nil, errors.New("no states defined")
+	if len(file.States) == 0 {
+		return nil, fmt.Errorf(`no regions under "states"`)
 	}
 
-	g := &Graph{Codes: slices.Sorted(maps.Keys(data.States)), index: map[string]int{}}
-	for i, code := range g.Codes {
+	m := &Map{Codes: make([]string, 0, len(file.States))}
+	for code := range file.States {
 		if code == "" {
-			return nil, errors.New("empty region code")
+			return nil, fmt.Errorf("empty region code")
 		}
-		g.index[code] = i
+		m.Codes = append(m.Codes, code)
 	}
-	g.Adj = make([][]int, len(g.Codes))
-	for i, code := range g.Codes {
-		state := data.States[code]
+	slices.Sort(m.Codes)
+
+	m.Adj = make([][]int, len(m.Codes))
+	for i, code := range m.Codes {
+		state := file.States[code]
 		if state.Name == "" {
 			return nil, fmt.Errorf("region %q has no name", code)
 		}
+		if state.Borders == nil {
+			return nil, fmt.Errorf("region %q has no borders list", code)
+		}
 		for _, other := range state.Borders {
-			j, ok := g.index[other]
+			j, ok := m.Index(other)
 			switch {
 			case !ok:
 				return nil, fmt.Errorf("region %q borders unknown region %q", code, other)
 			case i == j:
 				return nil, fmt.Errorf("region %q borders itself", code)
-			case slices.Contains(g.Adj[i], j):
-				return nil, fmt.Errorf("region %q lists border %q twice", code, other)
-			case !slices.Contains(data.States[other].Borders, code):
+			case slices.Contains(m.Adj[i], j):
+				return nil, fmt.Errorf("region %q lists %q twice", code, other)
+			case !slices.Contains(file.States[other].Borders, code):
 				return nil, fmt.Errorf("border %q-%q is not mutual", code, other)
 			}
-			g.Adj[i] = append(g.Adj[i], j)
+			m.Adj[i] = append(m.Adj[i], j)
 		}
-		slices.Sort(g.Adj[i])
+		slices.Sort(m.Adj[i])
 	}
-	return g, nil
-}
-
-// Subset returns the map restricted to the given regions and the borders
-// between them.
-func (g *Graph) Subset(codes []string) (*Graph, error) {
-	sub := &Graph{Codes: slices.Clone(codes), index: map[string]int{}}
-	slices.Sort(sub.Codes)
-	for i, code := range sub.Codes {
-		if _, ok := g.index[code]; !ok {
-			return nil, fmt.Errorf("unknown region %q", code)
-		}
-		if _, dup := sub.index[code]; dup {
-			return nil, fmt.Errorf("region %q listed twice", code)
-		}
-		sub.index[code] = i
-	}
-	sub.Adj = make([][]int, len(sub.Codes))
-	for i, code := range sub.Codes {
-		for _, n := range g.Adj[g.index[code]] {
-			if j, ok := sub.index[g.Codes[n]]; ok {
-				sub.Adj[i] = append(sub.Adj[i], j)
-			}
-		}
-	}
-	return sub, nil
+	return m, nil
 }

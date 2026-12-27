@@ -1,143 +1,158 @@
-/// Depth-first search for a path that visits every region exactly once.
+/// Finds a Hamiltonian path from a given start by pruned depth-first search.
+///
+/// A set of regions is held in one native 64-bit integer (bit `i` is region
+/// `i`), so set operations are single instructions. This limits a search to 64
+/// regions and relies on native integers (not compilation to JavaScript).
+///
+/// The search is exhaustive: the pruning only discards partial routes that
+/// cannot be completed, so a `null` result proves that no route exists.
 library;
 
 import 'dart:typed_data';
 
-import 'loader.dart';
+const maxRegions = 64;
 
-/// Searches one [RegionMap]. All working storage is allocated once, up front,
-/// so the search itself creates no garbage.
-class Finder {
-  Finder(RegionMap map)
-    : _borders = map.borders,
-      _n = map.length,
-      _path = Int32List(map.length),
-      _visited = Uint8List(map.length),
-      _order = Int32List(map.length),
-      _low = Int32List(map.length),
-      _moves = List.generate(map.length, (i) => Int32List(map.length)),
-      _scores = Int32List(map.length);
+/// Bound on remembered dead ends, to keep memory use in check.
+const _maxMemo = 1 << 21;
 
-  final List<Int32List> _borders;
-  final int _n;
-  final Int32List _path;
-  final Uint8List _visited;
-  final List<Int32List> _moves; // candidate moves, one buffer per depth
-  final Int32List _scores;
-
-  // State of the feasibility check.
-  final Int32List _order; // depth-first visiting order, 0 = not yet seen
-  final Int32List _low;
-  int _head = 0;
-  int _seen = 0;
-  int _blocks = 0;
-  int _leaves = 0;
-  int _headChildren = 0;
-
-  /// Completes [prefix], a non-empty walk along borders with no repeats.
-  /// Returns the full route, or null if this prefix cannot be completed.
-  List<int>? solve(List<int> prefix) {
-    _load(prefix);
-    return _extend(prefix.length) ? _path.toList() : null;
+/// Returns the region indices in visiting order, or `null` if there is no route.
+/// `neighbours[i]` holds the regions bordering region `i`; borders are mutual.
+List<int>? findRoute(List<Set<int>> neighbours, int start) {
+  final n = neighbours.length;
+  if (n > maxRegions) {
+    throw ArgumentError('at most $maxRegions regions are supported, got $n');
   }
+  RangeError.checkValidIndex(start, neighbours, 'start');
+  return _Search(neighbours).run(start);
+}
 
-  /// The one-step extensions of [prefix] worth searching, most promising first.
-  /// [prefix] must be shorter than the map.
-  List<List<int>> branches(List<int> prefix) {
-    _load(prefix);
-    final head = prefix.last;
-    if (!_feasible(head, _n - prefix.length)) return const [];
-    final moves = _moves[prefix.length - 1];
-    final count = _collectMoves(head, moves);
-    return [
-      for (var i = 0; i < count; i++) [...prefix, moves[i]],
-    ];
-  }
+/// Index of the only set bit of [bit].
+int _index(int bit) => bit < 0 ? 63 : bit.bitLength - 1;
 
-  void _load(List<int> prefix) {
-    _visited.fillRange(0, _n, 0);
-    for (var i = 0; i < prefix.length; i++) {
-      _path[i] = prefix[i];
-      _visited[prefix[i]] = 1;
+int _count(int x) {
+  x -= (x >>> 1) & 0x5555555555555555;
+  x = (x & 0x3333333333333333) + ((x >>> 2) & 0x3333333333333333);
+  x = (x + (x >>> 4)) & 0x0f0f0f0f0f0f0f0f;
+  return (x * 0x0101010101010101) >>> 56;
+}
+
+class _Search {
+  _Search(List<Set<int>> neighbours)
+      : n = neighbours.length,
+        adjacent = Int64List(neighbours.length),
+        route = Int32List(neighbours.length),
+        order = Int32List(neighbours.length * neighbours.length),
+        score = Int32List(neighbours.length * neighbours.length),
+        found = Int32List(neighbours.length),
+        failed = List.generate(neighbours.length, (_) => <int>{}) {
+    for (var i = 0; i < n; i++) {
+      for (final j in neighbours[i]) {
+        adjacent[i] |= 1 << j;
+      }
     }
   }
 
-  bool _extend(int depth) {
-    if (depth == _n) return true;
-    final head = _path[depth - 1];
-    if (!_feasible(head, _n - depth)) return false;
+  final int n;
+  final Int64List adjacent;
+  final Int32List route;
 
-    final moves = _moves[depth - 1];
-    final count = _collectMoves(head, moves);
-    for (var i = 0; i < count; i++) {
-      final next = moves[i];
-      _path[depth] = next;
-      _visited[next] = 1;
-      if (_extend(depth + 1)) return true;
-      _visited[next] = 0;
+  /// Candidate next steps and their scores, one row of length [n] per depth.
+  final Int32List order, score;
+
+  /// Depth-first discovery number of each region, used by [_lowLink].
+  final Int32List found;
+
+  /// `failed[at]` holds the unvisited sets known to be impossible from `at`.
+  final List<Set<int>> failed;
+  var memoSize = 0;
+
+  var seen = 0;
+  var clock = 0;
+  var splits = false;
+
+  List<int>? run(int start) {
+    final all = n == 64 ? -1 : (1 << n) - 1;
+    route[0] = start;
+    return _extend(start, all & ~(1 << start), 1) ? route.toList() : null;
+  }
+
+  /// Completes the route, currently ending at [at], through all of [unvisited].
+  bool _extend(int at, int unvisited, int depth) {
+    if (unvisited == 0) return true;
+    if (failed[at].contains(unvisited) || !_feasible(at, unvisited)) {
+      return false;
+    }
+
+    // Try the most constrained neighbours first (Warnsdorff's rule).
+    final row = depth * n;
+    var size = 0;
+    for (var rest = adjacent[at] & unvisited; rest != 0; rest &= rest - 1) {
+      final next = _index(rest & -rest);
+      final onward = _count(adjacent[next] & unvisited);
+      var slot = row + size++;
+      while (slot > row && score[slot - 1] > onward) {
+        score[slot] = score[slot - 1];
+        order[slot] = order[slot - 1];
+        slot--;
+      }
+      score[slot] = onward;
+      order[slot] = next;
+    }
+
+    for (var slot = row; slot < row + size; slot++) {
+      final next = order[slot];
+      route[depth] = next;
+      if (_extend(next, unvisited & ~(1 << next), depth + 1)) return true;
+    }
+
+    if (memoSize < _maxMemo) {
+      failed[at].add(unvisited);
+      memoSize++;
     }
     return false;
   }
 
-  /// Fills [moves] with the unvisited neighbours of [head], those with the
-  /// fewest ways onward first (Warnsdorff's rule). Returns how many.
-  int _collectMoves(int head, Int32List moves) {
-    var count = 0;
-    for (final next in _borders[head]) {
-      if (_visited[next] != 0) continue;
-      var onward = 0;
-      for (final after in _borders[next]) {
-        onward += 1 - _visited[after];
-      }
-      var i = count++;
-      for (; i > 0 && _scores[i - 1] > onward; i--) {
-        _scores[i] = _scores[i - 1];
-        moves[i] = moves[i - 1];
-      }
-      _scores[i] = onward;
-      moves[i] = next;
+  /// Checks conditions every completion must satisfy.
+  bool _feasible(int at, int unvisited) {
+    final open = unvisited | (1 << at);
+
+    // A region with a single open neighbour can only be the end of the route.
+    var ends = 0;
+    for (var rest = unvisited; rest != 0; rest &= rest - 1) {
+      final links = adjacent[_index(rest & -rest)] & open;
+      if (links & (links - 1) == 0 && ++ends > 1) return false;
     }
-    return count;
+
+    // A path starting at `at` stays connected when `at` is removed, and falls
+    // into at most two pieces when any other region is removed.
+    seen = 0;
+    clock = 0;
+    splits = false;
+    _lowLink(at, open, true);
+    return !splits && seen == open;
   }
 
-  /// Whether a path from [head] through all [remaining] unvisited regions is
-  /// still conceivable. Looks at the graph made of [head] and those regions,
-  /// split into its biconnected blocks. A path starting at [head] can exist
-  /// only if that graph is connected and the blocks form a single chain with
-  /// [head] at one end. This also rejects stranded and multiple dead ends.
-  bool _feasible(int head, int remaining) {
-    if (remaining == 0) return true;
-    _order.fillRange(0, _n, 0);
-    _head = head;
-    _seen = 0;
-    _blocks = 0;
-    _leaves = 0;
-    _headChildren = 0;
-    _explore(head);
-    return _seen == remaining + 1 && _headChildren == 1 && _leaves <= 1;
-  }
-
-  /// Tarjan's lowpoint search. A "leaf" is a block, away from the head, with
-  /// no further blocks hanging from it; a chain has at most one.
-  void _explore(int region) {
-    final order = ++_seen;
-    _order[region] = order;
-    var low = order;
-    for (final next in _borders[region]) {
-      if (_visited[next] != 0 && next != _head) continue;
-      if (_order[next] == 0) {
-        final blocksBefore = _blocks;
-        _explore(next);
-        if (region == _head) _headChildren++;
-        if (_low[next] >= order && region != _head) {
-          if (_blocks == blocksBefore) _leaves++;
-          _blocks++;
-        }
-        if (_low[next] < low) low = _low[next];
-      } else if (_order[next] < low) {
-        low = _order[next];
+  /// Tarjan's articulation point search. Returns the earliest discovery number
+  /// reachable from the subtree at [v], and sets [splits] if removing some
+  /// region would break the path condition above.
+  int _lowLink(int v, int open, bool isRoot) {
+    seen |= 1 << v;
+    final own = found[v] = clock++;
+    var low = own;
+    var cut = 0; // Subtrees that would be cut off by removing v.
+    for (var rest = adjacent[v] & open; rest != 0; rest &= rest - 1) {
+      final bit = rest & -rest;
+      final w = _index(bit);
+      if (seen & bit == 0) {
+        final below = _lowLink(w, open, false);
+        if (below < low) low = below;
+        if (below >= own) cut++;
+      } else if (found[w] < low) {
+        low = found[w];
       }
     }
-    _low[region] = low;
+    // The root has no piece "above" it, any other region has one.
+    if (cut > 1) splits = true;
+    return low;
   }
 }

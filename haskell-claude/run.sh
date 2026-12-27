@@ -1,7 +1,5 @@
-#!/bin/sh
-# Build (if needed) and run.  All arguments are passed to the program.
-set -e
-dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+#!/usr/bin/env bash
+set -euo pipefail
+dir="$(dirname "$(readlink -f "$0")")"
 "$dir/build.sh"
-# A --file given by the caller comes later and so takes precedence.
-exec "$dir/build/route" --file "$dir/states.json" "$@"
+exec "$dir/build/tour" "$@"

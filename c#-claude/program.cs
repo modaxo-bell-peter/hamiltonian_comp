@@ -1,1 +1,1 @@
-return Tour.App.Run(args, Console.Out, Console.Error);
+return Tour.Cli.Run(args, Console.Out, Console.Error);

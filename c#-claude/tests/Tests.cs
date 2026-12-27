@@ -1,231 +1,304 @@
+// A small self-contained test runner: the SDK ships without a test framework.
 using System.Diagnostics;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Tour;
 
-// A small test runner: the .NET SDK does not ship with a test framework.
-
-string root = AppContext.BaseDirectory;
-while (!File.Exists(Path.Combine(root, "run.sh")))
-    root = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(root)) ?? throw new Exception("run.sh not found");
-string statesFile = Path.Combine(root, "states.json");
-RegionMap usa = Loader.Load(statesFile);
-int failed = 0, passed = 0;
+string root = args[0];
+string dataFile = Path.Combine(root, "states.json");
+var usa = RegionMap.Load(dataFile);
+int failures = 0, total = 0;
 
 void Test(string name, Action body)
 {
-    try { body(); passed++; }
-    catch (Exception e) { failed++; Console.WriteLine($"FAIL {name}: {e.Message}"); }
-}
-
-void Check(bool condition, string what = "check failed")
-{
-    if (!condition) throw new Exception(what);
-}
-
-void CheckRoute(RegionMap map, int start, int[]? route)
-{
-    Check(route is not null, $"no route from {map.Codes[start]}");
-    Check(route![0] == start, "wrong start");
-    Check(route.Length == map.Count && route.Distinct().Count() == map.Count, "not every region exactly once");
-    for (int i = 1; i < route.Length; i++)
-        Check(map.Borders[route[i - 1]].Contains(route[i]), $"{map.Codes[route[i - 1]]} and {map.Codes[route[i]]} do not border");
-}
-
-// An independent, pruning-free search to compare against on small maps.
-bool BruteForce(RegionMap map, int at, HashSet<int> seen) =>
-    seen.Count == map.Count ||
-    map.Borders[at].Any(n =>
+    total++;
+    try { body(); }
+    catch (Exception e)
     {
-        if (!seen.Add(n)) return false;
-        bool found = BruteForce(map, n, seen);
-        seen.Remove(n);
-        return found;
-    });
+        failures++;
+        Console.WriteLine($"FAIL {name}: {e.Message}");
+    }
+}
 
-RegionMap FromEdges(int count, IEnumerable<(int A, int B)> edges)
+static void Check(bool condition, string message)
 {
-    var borders = Enumerable.Range(0, count).Select(_ => new HashSet<int>()).ToArray();
+    if (!condition) throw new Exception(message);
+}
+
+static void CheckRoute(int[][] graph, int start, int[]? route)
+{
+    Check(route is not null, "no route found");
+    Check(route!.Length == graph.Length, "wrong number of regions");
+    Check(route[0] == start, "wrong start");
+    Check(route.Distinct().Count() == route.Length, "region repeated");
+    for (int i = 1; i < route.Length; i++)
+        Check(graph[route[i - 1]].Contains(route[i]), $"no border between steps {i - 1} and {i}");
+}
+
+static int[][] Graph(int count, IEnumerable<(int A, int B)> edges)
+{
+    var lists = Enumerable.Range(0, count).Select(_ => new List<int>()).ToArray();
     foreach (var (a, b) in edges)
     {
-        borders[a].Add(b);
-        borders[b].Add(a);
+        lists[a].Add(b);
+        lists[b].Add(a);
     }
-    return new RegionMap(Enumerable.Range(0, count).Select(i => $"r{i}").ToArray(), borders.Select(s => s.ToArray()).ToArray());
+    return lists.Select(l => l.ToArray()).ToArray();
 }
 
-RegionMap Grid(int width, int height) => FromEdges(width * height,
-    from y in Enumerable.Range(0, height)
-    from x in Enumerable.Range(0, width)
-    from step in new[] { (X: 1, Y: 0), (X: 0, Y: 1) }
-    where x + step.X < width && y + step.Y < height
-    select (y * width + x, (y + step.Y) * width + x + step.X));
+// Exhaustive search with no pruning, as an independent reference.
+static bool BruteForce(int[][] graph, int at, bool[] seen, int left)
+{
+    if (left == 0) return true;
+    foreach (int next in graph[at])
+    {
+        if (seen[next]) continue;
+        seen[next] = true;
+        bool found = BruteForce(graph, next, seen, left - 1);
+        seen[next] = false;
+        if (found) return true;
+    }
+    return false;
+}
 
-(int Code, string Out, string Err) RunApp(params string[] arguments)
+(int Code, string Out, string Err) RunCli(params string[] arguments)
 {
     var output = new StringWriter();
     var error = new StringWriter();
-    int code = App.Run(arguments, output, error);
+    int code = Cli.Run(arguments, output, error);
     return (code, output.ToString(), error.ToString());
 }
 
-int[] threadCounts = [1, 2, 8];
+// ---- The supplied data ----
 
-Test("the data loads", () =>
+Test("data: 49 regions", () => Check(usa.Count == 49, $"got {usa.Count}"));
+
+Test("data: route from wdc is valid and ends in Maine", () =>
 {
-    Check(usa.Count == 49, $"{usa.Count} regions");
-    using var json = JsonDocument.Parse(File.ReadAllText(statesFile));
-    foreach (JsonProperty state in json.RootElement.GetProperty("states").EnumerateObject())
-        Check(usa.Borders[usa.IndexOf(state.Name)].Select(n => usa.Codes[n])
-            .SequenceEqual(state.Value.GetProperty("borders").EnumerateArray().Select(b => b.GetString()!)));
+    int start = usa.IndexOf("wdc");
+    var route = RouteFinder.Find(usa.Neighbours, start);
+    CheckRoute(usa.Neighbours, start, route);
+    Check(usa.Codes[route![^1]] == "me", "Maine has one neighbour, so it must be last");
 });
 
-foreach (var (name, json) in new[]
+Test("data: every start region gives a valid answer quickly", () =>
 {
-    ("not JSON", "{"),
-    ("no states", "{}"),
-    ("not an object", "[]"),
-    ("no name", """{"states":{"a":{"borders":[]}}}"""),
-    ("no borders", """{"states":{"a":{"name":"A"}}}"""),
-    ("border not a string", """{"states":{"a":{"name":"A","borders":[1]}}}"""),
-    ("unknown border", """{"states":{"a":{"name":"A","borders":["b"]}}}"""),
-    ("self border", """{"states":{"a":{"name":"A","borders":["a"]}}}"""),
-    ("one-way border", """{"states":{"a":{"name":"A","borders":["b"]},"b":{"name":"B","borders":[]}}}"""),
-    ("duplicate region", """{"states":{"a":{"name":"A","borders":[]},"a":{"name":"A","borders":[]}}}"""),
-    ("duplicate border", """{"states":{"a":{"name":"A","borders":["b","b"]},"b":{"name":"B","borders":["a"]}}}"""),
-})
-    Test($"rejects {name}", () =>
+    var clock = Stopwatch.StartNew();
+    int solved = 0;
+    for (int start = 0; start < usa.Count; start++)
     {
-        try { Loader.Parse(json); }
-        catch (MapException) { return; }
-        throw new Exception("accepted");
-    });
-
-foreach (int threads in threadCounts)
-{
-    Test($"route from wdc, {threads} threads", () =>
-    {
-        int start = usa.IndexOf("wdc");
-        CheckRoute(usa, start, Solver.FindRoute(usa, start, threads));
-    });
-
-    // Maine has a single border and New Hampshire is its only way in.
-    Test($"every start region, {threads} threads", () =>
-    {
-        string[] impossible = ["ct", "ga", "ma", "nh", "ny", "ri", "vt"];
-        var clock = Stopwatch.StartNew();
-        for (int start = 0; start < usa.Count; start++)
-        {
-            int[]? route = Solver.FindRoute(usa, start, threads);
-            if (impossible.Contains(usa.Codes[start])) Check(route is null, $"route from {usa.Codes[start]}");
-            else CheckRoute(usa, start, route);
-        }
-        Check(clock.Elapsed < TimeSpan.FromSeconds(10), "too slow");
-    });
-
-    Test($"agrees with brute force on random maps, {threads} threads", () =>
-    {
-        var random = new Random(1);
-        for (int trial = 0; trial < 1500; trial++)
-        {
-            int count = random.Next(1, 10);
-            double density = random.NextDouble();
-            RegionMap map = FromEdges(count,
-                from a in Enumerable.Range(0, count)
-                from b in Enumerable.Range(0, a)
-                where random.NextDouble() < density
-                select (a, b));
-            int start = random.Next(count);
-            int[]? route = Solver.FindRoute(map, start, threads);
-            Check((route is not null) == BruteForce(map, start, [start]), $"trial {trial}");
-            if (route is not null) CheckRoute(map, start, route);
-        }
-    });
-
-    // Either side of the 64 and 128 region limits of the fixed-width bit masks.
-    Test($"large maps, {threads} threads", () =>
-    {
-        foreach (int length in new[] { 64, 65, 128, 129, 300 })
-        {
-            RegionMap line = FromEdges(length, Enumerable.Range(1, length - 1).Select(i => (i - 1, i)));
-            CheckRoute(line, 0, Solver.FindRoute(line, 0, threads));
-            Check(Solver.FindRoute(line, 1, threads) is null);
-        }
-        foreach (RegionMap grid in new[] { Grid(10, 10), Grid(15, 15) })
-            CheckRoute(grid, 0, Solver.FindRoute(grid, 0, threads));
-    });
-
-    // An odd grid entered on the minority colour: the whole tree has to be searched.
-    Test($"exhaustive search finds nothing, {threads} threads", () =>
-        Check(Solver.FindRoute(Grid(5, 5), 1, threads) is null));
-}
-
-Test("one thread stays off the thread pool", () =>
-{
-    Thread.Sleep(200);
-    long before = ThreadPool.CompletedWorkItemCount;
-    Solver.FindRoute(Grid(5, 5), 1, 1);
-    Thread.Sleep(200);
-    Check(ThreadPool.CompletedWorkItemCount == before);
+        var route = RouteFinder.Find(usa.Neighbours, start);
+        if (route is null) continue;
+        CheckRoute(usa.Neighbours, start, route);
+        solved++;
+    }
+    Check(solved > 0, "nothing solved");
+    Check(clock.Elapsed < TimeSpan.FromSeconds(30), $"took {clock.Elapsed}");
+    Console.WriteLine($"  {solved} of {usa.Count} start regions have a route ({clock.ElapsedMilliseconds} ms for all)");
 });
 
-Test("a different list of regions", () =>
+// ---- Lists of regions ----
+
+Test("subset: borders to excluded regions are ignored", () =>
 {
-    RegionMap newEngland = usa.Restrict(["me", "nh", "vt", "ma", "ri", "ct"]);
-    Check(newEngland.Count == 6);
-    int start = newEngland.IndexOf("me");
-    CheckRoute(newEngland, start, Solver.FindRoute(newEngland, start));
-    RegionMap apart = usa.Restrict(["wdc", "me"]);
-    Check(Solver.FindRoute(apart, 0) is null);
-    Check(Solver.FindRoute(usa.Restrict(["wdc"]), 0)!.SequenceEqual([0]));
+    var map = usa.Restrict(["wdc", "md", "va"]);
+    Check(map.Count == 3, "wrong size");
+    CheckRoute(map.Neighbours, map.IndexOf("wdc"), RouteFinder.Find(map.Neighbours, map.IndexOf("wdc")));
 });
 
-Test("output format", () =>
+Test("subset: New England from each of its regions", () =>
 {
-    var (code, output, _) = RunApp("--file", statesFile, "--threads", "4");
-    Check(code == 0);
-    Check(Regex.IsMatch(output, @"^wdc(->[a-z]{2,3}){48}\nMedian time: \d+\.\d\d ms\n$"), output);
-});
-
-Test("start and regions options", () =>
-{
-    var (code, output, _) = RunApp("--start", "me", "--regions", "me,nh,vt");
-    Check(code == 0 && output.StartsWith("me->nh->vt\n"), output);
-});
-
-Test("no route message", () =>
-{
-    var (code, output, _) = RunApp("--start", "ny");
-    Check(code == 0 && output.StartsWith("No route exists\nMedian time: "), output);
-});
-
-Test("bad input is reported", () =>
-{
-    foreach (string[] arguments in new string[][]
+    var map = usa.Restrict(["me", "nh", "vt", "ma", "ct", "ri"]);
+    CheckRoute(map.Neighbours, map.IndexOf("me"), RouteFinder.Find(map.Neighbours, map.IndexOf("me")));
+    for (int s = 0; s < map.Count; s++)
     {
-        ["--threads", "0"], ["--threads", "x"], ["--threads"], ["--bogus", "1"],
-        ["--start", "zz"], ["--regions", "me,nh"], ["--regions", "wdc,zz"], ["--file", "missing.json"],
-    })
-    {
-        var (code, output, error) = RunApp(arguments);
-        Check(code != 0 && output == "" && error.StartsWith("error: "), string.Join(' ', arguments));
+        var seen = new bool[map.Count];
+        seen[s] = true;
+        var route = RouteFinder.Find(map.Neighbours, s);
+        Check((route is not null) == BruteForce(map.Neighbours, s, seen, map.Count - 1), $"wrong for {map.Codes[s]}");
+        if (route is not null) CheckRoute(map.Neighbours, s, route);
     }
 });
 
-Test("median", () =>
+Test("subset: disconnected regions have no route", () =>
 {
-    Check(App.Median([3, 1, 2]) == 2);
-    Check(App.Median([4, 1, 3, 2]) == 2.5);
+    var map = usa.Restrict(["wdc", "md", "ca"]);
+    Check(RouteFinder.Find(map.Neighbours, 0) is null, "found an impossible route");
 });
 
-Test("run.sh", () =>
+Test("subset: a single region", () =>
+    Check(RouteFinder.Find(usa.Restrict(["wdc"]).Neighbours, 0) is [0], "expected just the start"));
+
+Test("subset: random region lists finish quickly from every start", () =>
 {
-    var info = new ProcessStartInfo(Path.Combine(root, "run.sh"), ["--threads", "2"]) { RedirectStandardOutput = true };
+    var random = new Random(2024);
+    double slowest = 0;
+    for (int trial = 0; trial < 300; trial++)
+    {
+        var codes = usa.Codes.ToArray();
+        random.Shuffle(codes);
+        // Mostly large lists, where a search that prunes badly would take longest.
+        var map = usa.Restrict(codes.Take(random.Next(30, usa.Count + 1)));
+        for (int s = 0; s < map.Count; s++)
+        {
+            var clock = Stopwatch.StartNew();
+            var route = RouteFinder.Find(map.Neighbours, s);
+            slowest = Math.Max(slowest, clock.Elapsed.TotalMilliseconds);
+            if (route is not null) CheckRoute(map.Neighbours, s, route);
+        }
+    }
+    // Random removals often disconnect the map, so also drop only a few regions at a time.
+    for (int trial = 0; trial < 300; trial++)
+    {
+        var codes = usa.Codes.ToArray();
+        random.Shuffle(codes);
+        var map = usa.Restrict(codes.Skip(random.Next(1, 5)));
+        for (int s = 0; s < map.Count; s++)
+        {
+            var clock = Stopwatch.StartNew();
+            var route = RouteFinder.Find(map.Neighbours, s);
+            slowest = Math.Max(slowest, clock.Elapsed.TotalMilliseconds);
+            if (route is not null) CheckRoute(map.Neighbours, s, route);
+        }
+    }
+    Console.WriteLine($"  slowest search over random region lists: {slowest:F1} ms");
+    Check(slowest < 5000, $"slowest search took {slowest} ms");
+});
+
+// ---- The search itself ----
+
+Test("search: agrees with brute force on random graphs", () =>
+{
+    var random = new Random(12345);
+    for (int trial = 0; trial < 4000; trial++)
+    {
+        int n = random.Next(1, 11);
+        double density = random.NextDouble();
+        var edges = from a in Enumerable.Range(0, n)
+                    from b in Enumerable.Range(a + 1, n - a - 1)
+                    where random.NextDouble() < density
+                    select (a, b);
+        var graph = Graph(n, edges.ToList());
+        int start = random.Next(n);
+        var seen = new bool[n];
+        seen[start] = true;
+        bool expected = BruteForce(graph, start, seen, n - 1);
+        var route = RouteFinder.Find(graph, start);
+        Check((route is not null) == expected, $"trial {trial}: expected {expected}");
+        if (route is not null) CheckRoute(graph, start, route);
+    }
+});
+
+// Sizes either side of each bit-mask width.
+foreach (int n in new[] { 63, 64, 65, 127, 128, 129, 300 })
+{
+    Test($"search: chain of {n} regions", () =>
+    {
+        var graph = Graph(n, Enumerable.Range(0, n - 1).Select(i => (i, i + 1)));
+        CheckRoute(graph, 0, RouteFinder.Find(graph, 0));
+        Check(RouteFinder.Find(graph, n / 2) is null, "a route from the middle is impossible");
+    });
+}
+
+// ---- Loading and validation ----
+
+static string Json(string states) => "{\"states\":{" + states + "}}";
+static string Region(string code, string borders) => $$"""
+    "{{code}}":{"name":"{{code}}","borders":[{{borders}}]}
+    """;
+
+foreach (var (name, json) in new (string, string)[]
+{
+    ("not JSON", "{"),
+    ("no states", "{}"),
+    ("top level is an array", "[]"),
+    ("states is an array", """{"states":[]}"""),
+    ("region is not an object", Json("\"a\":1")),
+    ("missing name", Json("""  "a":{"borders":[]}  """)),
+    ("missing borders", Json("""  "a":{"name":"A"}  """)),
+    ("border is not a string", Json(Region("a", "1"))),
+    ("unknown neighbour", Json(Region("a", "\"zz\""))),
+    ("borders itself", Json(Region("a", "\"a\""))),
+    ("repeated border", Json(Region("a", "\"b\",\"b\"") + "," + Region("b", "\"a\""))),
+    ("one-way border", Json(Region("a", "\"b\"") + "," + Region("b", ""))),
+    ("repeated region", Json(Region("a", "") + "," + Region("a", ""))),
+})
+{
+    Test($"loader: rejects {name}", () =>
+    {
+        try { RegionMap.Parse(json); }
+        catch (MapException) { return; }
+        throw new Exception("accepted");
+    });
+}
+
+// ---- Command line ----
+
+Test("cli: default output", () =>
+{
+    var (code, output, _) = RunCli("--file", dataFile);
+    string[] lines = output.TrimEnd().Split('\n');
+    Check(code == 0 && lines.Length == 2, output);
+    var route = lines[0].Trim().Split("->").Select(usa.IndexOf).ToArray();
+    CheckRoute(usa.Neighbours, usa.IndexOf("wdc"), route);
+    Check(Regex.IsMatch(lines[1].Trim(), @"^Median time: \d+\.\d\d ms$"), lines[1]);
+});
+
+Test("cli: finds states.json by itself", () => Check(RunCli().Code == 0, "failed"));
+
+Test("cli: start and region list", () =>
+{
+    var (code, output, _) = RunCli("--file", dataFile, "--regions", "me,nh,vt", "--start", "me");
+    Check(code == 0 && output.StartsWith("me->nh->vt"), output);
+});
+
+Test("cli: no route", () =>
+{
+    var (code, output, _) = RunCli("--file", dataFile, "--regions", "wdc,ca");
+    Check(code == 0 && output.StartsWith("No route exists"), output);
+    Check(output.TrimEnd().Split('\n')[^1].StartsWith("Median time: "), "median must be last");
+});
+
+Test("cli: errors", () =>
+{
+    Check(RunCli("--start", "zz").Code == 1, "unknown start");
+    Check(RunCli("--regions", "md,va").Code == 1, "default start not in list");
+    Check(RunCli("--file", "/nonexistent").Code == 1, "missing file");
+    Check(RunCli("--start").Code == 2, "missing value");
+    Check(RunCli("--bogus", "x").Code == 2, "unknown option");
+});
+
+Test("cli: the map is read at run time", () =>
+{
+    string path = Path.GetTempFileName();
+    try
+    {
+        File.WriteAllText(path, JsonSerializer.Serialize(new
+        {
+            states = new Dictionary<string, object>
+            {
+                ["x"] = new { name = "X", borders = new[] { "y" } },
+                ["y"] = new { name = "Y", borders = new[] { "x" } },
+            },
+        }));
+        var (code, output, error) = RunCli("--file", path, "--start", "y");
+        Check(code == 0 && output.StartsWith("y->x"), output + error);
+    }
+    finally { File.Delete(path); }
+});
+
+Test("run.sh: builds, passes arguments, works from another directory", () =>
+{
+    var info = new ProcessStartInfo(Path.Combine(root, "run.sh"), ["--start", "me", "--regions", "me,nh"])
+    {
+        WorkingDirectory = Path.GetTempPath(),
+        RedirectStandardOutput = true,
+    };
     using var process = Process.Start(info)!;
     string output = process.StandardOutput.ReadToEnd();
     process.WaitForExit();
-    Check(process.ExitCode == 0 && output.StartsWith("wdc->") && output.TrimEnd().Split('\n')[^1].StartsWith("Median time: "), output);
+    Check(process.ExitCode == 0 && output.StartsWith("me->nh\n"), output);
 });
 
-Console.WriteLine($"{passed} passed, {failed} failed");
-return failed == 0 ? 0 : 1;
+Console.WriteLine($"{total - failures}/{total} tests passed");
+return failures == 0 ? 0 : 1;

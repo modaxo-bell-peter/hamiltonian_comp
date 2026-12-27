@@ -1,104 +1,85 @@
 #include <algorithm>
 #include <array>
-#include <charconv>
 #include <chrono>
 #include <cstdio>
-#include <print>
-#include <string>
-#include <string_view>
-#include <vector>
+#include <iostream>
+#include <ranges>
 
 #include "loader.hpp"
-#include "solver.hpp"
 
 namespace {
 
-constexpr int runs = 10;
-constexpr int max_threads = 1024;
+constexpr const char* usage =
+    "usage: run.sh [--start CODE] [--regions CODE,CODE,...] [--map FILE]\n"
+    "  --start    region the route begins at (default: wdc)\n"
+    "  --regions  visit only these regions (default: all in the map)\n"
+    "  --map      states file (default: states.json beside run.sh)\n";
 
-struct Arguments {
-    std::string data = "states.json";
+struct Options {
     std::string start = "wdc";
     std::vector<std::string> regions;
-    bool restricted = false;
-    int threads = 1;
+    std::filesystem::path map;
 };
-
-constexpr std::string_view usage =
-    "usage: run.sh [--threads N] [--start CODE] [--regions CODE,CODE,...] [--data FILE]";
-
-std::vector<std::string> split_codes(std::string_view list) {
-    std::vector<std::string> out;
-    while (!list.empty()) {
-        const auto comma = list.find(',');
-        out.emplace_back(list.substr(0, comma));
-        list.remove_prefix(comma == list.npos ? list.size() : comma + 1);
-    }
-    return out;
-}
-
-Arguments parse_arguments(int argc, char** argv) {
-    Arguments args;
-    for (int i = 1; i < argc; i += 2) {
-        const std::string_view flag = argv[i];
-        if (i + 1 >= argc) throw std::invalid_argument(std::string(usage));
-        const std::string_view value = argv[i + 1];
-        if (flag == "--data") {
-            args.data = value;
-        } else if (flag == "--start") {
-            args.start = value;
-        } else if (flag == "--regions") {
-            args.regions = split_codes(value);
-            args.restricted = true;
-        } else if (flag == "--threads") {
-            const auto [end, error] =
-                std::from_chars(value.data(), value.data() + value.size(), args.threads);
-            if (error != std::errc{} || end != value.data() + value.size() || args.threads < 1 ||
-                args.threads > max_threads)
-                throw std::invalid_argument("--threads needs a whole number from 1 to 1024");
-        } else {
-            throw std::invalid_argument(std::string(usage));
-        }
-    }
-    return args;
-}
 
 }  // namespace
 
-int main(int argc, char** argv) try {
-    const Arguments args = parse_arguments(argc, argv);
-    tour::Map map = tour::load_map(args.data);
-    if (args.restricted) map = tour::restrict_to(map, args.regions);
-    const int start = map.index_of(args.start);
-    if (start < 0)
-        throw std::invalid_argument("start region \"" + args.start + "\" is not among the regions");
+int main(int argc, char** argv) {
+    Options options;
+    // The binary lives in build/, one level below the default map.
+    options.map = std::filesystem::path(argv[0]).parent_path() / ".." / "states.json";
 
-    tour::Graph graph;
-    for (const auto& region : map.regions) graph.push_back(region.borders);
-
-    std::optional<std::vector<int>> route;
-    std::array<double, runs> times{};
-    for (double& ms : times) {
-        const auto begin = std::chrono::steady_clock::now();
-        route = tour::find_route(graph, start, {.threads = args.threads});
-        const std::chrono::duration<double, std::milli> took =
-            std::chrono::steady_clock::now() - begin;
-        ms = took.count();
-    }
-
-    if (route) {
-        std::string line;
-        for (int v : *route) {
-            if (!line.empty()) line += "->";
-            line += map.regions[v].code;
+    for (int i = 1; i < argc; ++i) {
+        const std::string_view flag = argv[i];
+        if (flag == "--help") {
+            std::cout << usage;
+            return 0;
         }
-        std::println("{}", line);
-    } else {
-        std::println("No route exists");
+        if ((flag != "--start" && flag != "--regions" && flag != "--map") || i + 1 >= argc) {
+            std::cerr << usage;
+            return 2;
+        }
+        const std::string_view value = argv[++i];
+        if (flag == "--start") {
+            options.start = value;
+        } else if (flag == "--map") {
+            options.map = value;
+        } else {
+            options.regions.clear();
+            for (auto part : value | std::views::split(',')) options.regions.emplace_back(part.begin(), part.end());
+            if (options.regions.empty()) options.regions.emplace_back();  // reported as unknown
+        }
     }
-    std::ranges::sort(times);
-    std::println("Median time: {:.2f} ms", (times[runs / 2 - 1] + times[runs / 2]) / 2);
-} catch (const std::exception& error) {
-    std::println(stderr, "error: {}", error.what());
-    return 2;
+
+    try {
+        Graph graph = load_graph(options.map);
+        if (!options.regions.empty()) graph = subgraph(graph, options.regions);
+        const int start = graph.find(options.start);
+        if (start < 0) throw LoadError("start region \"" + options.start + "\" is not among the regions");
+
+        std::optional<std::vector<int>> route;
+        std::array<double, 10> times{};
+        for (double& time : times) {
+            const auto begin = std::chrono::steady_clock::now();
+            route = find_route(graph, start);
+            const auto end = std::chrono::steady_clock::now();
+            time = std::chrono::duration<double, std::milli>(end - begin).count();
+        }
+        std::ranges::sort(times);
+
+        if (route) {
+            const char* separator = "";
+            for (int region : *route) {
+                std::cout << separator << graph.codes[region];
+                separator = "->";
+            }
+            std::cout << '\n';
+        } else {
+            std::cout << "No route exists\n";
+        }
+        std::cout.flush();
+        std::printf("Median time: %.2f ms\n", (times[4] + times[5]) / 2);
+    } catch (const LoadError& error) {
+        std::cerr << "error: " << error.what() << '\n';
+        return 1;
+    }
 }

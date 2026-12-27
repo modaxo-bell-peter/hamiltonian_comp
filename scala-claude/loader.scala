@@ -1,52 +1,74 @@
-import java.nio.charset.StandardCharsets.UTF_8
+/** Reading and validating the map file. Nothing here knows how routes are found. */
+package tour
+
 import java.nio.file.{Files, Path}
 import scala.collection.immutable.ListMap
-import scala.util.control.NonFatal
+import scala.util.Try
 
-/** Reads and validates the map of regions. Nothing here knows how routes are found. */
+/** A validated map. Borders are mutual, refer only to known regions and never to the region itself.
+  * `borders` keeps the order of the file, so searches over it are reproducible.
+  */
+final case class RegionMap private[tour] (borders: ListMap[String, Vector[String]]):
+  def codes: Vector[String] = borders.keys.toVector
+
+  /** The map cut down to the given regions; routes may then only pass through these. */
+  def restrict(regions: Iterable[String]): Either[String, RegionMap] =
+    val wanted = regions.toSet
+    val unknown = regions.filterNot(borders.contains).toVector.distinct
+    if unknown.nonEmpty then Left(s"unknown region(s): ${unknown.mkString(", ")}")
+    else if wanted.isEmpty then Left("the list of regions is empty")
+    else
+      Right(RegionMap(borders.collect {
+        case (code, next) if wanted(code) => code -> next.filter(wanted)
+      }))
+
 object Loader:
+  private val Code = "[a-z]{2,3}".r
 
-  /** A validated map. `borders` is symmetric, has no self-loops and only names known codes. */
-  final case class RegionMap(borders: ListMap[String, Vector[String]])
+  def load(path: Path): Either[String, RegionMap] =
+    Try(Files.readString(path)).toEither.left
+      .map(e => s"cannot read $path: $e")
+      .flatMap(parse)
 
-  final class InvalidMap(message: String) extends Exception(message)
+  def parse(text: String): Either[String, RegionMap] =
+    for
+      root <- Try(ujson.read(text)).toEither.left.map(e => s"invalid JSON: ${e.getMessage}")
+      states <- root.objOpt
+        .flatMap(_.get("states"))
+        .flatMap(_.objOpt)
+        .toRight("expected an object with a \"states\" object")
+      _ <- Either.cond(states.nonEmpty, (), "\"states\" is empty")
+      entries <- traverse(states.toVector)(parseState)
+      borders = ListMap.from(entries)
+      _ <- traverse(entries)(checkBorders(borders))
+    yield RegionMap(borders)
 
-  def load(path: Path): RegionMap =
-    val text =
-      try Files.readString(path, UTF_8)
-      catch case NonFatal(e) => throw InvalidMap(s"cannot read $path: $e")
-    parse(text)
+  private def parseState(code: String, value: ujson.Value): Either[String, (String, Vector[String])] =
+    for
+      _ <- Either.cond(Code.matches(code), (), s"bad region code \"$code\"")
+      fields <- value.objOpt.toRight(s"$code: expected an object")
+      _ <- fields.get("name").flatMap(_.strOpt).toRight(s"$code: \"name\" must be a string")
+      list <- fields.get("borders").flatMap(_.arrOpt).toRight(s"$code: \"borders\" must be an array")
+      next <- traverse(list.toVector)(_.strOpt.toRight(s"$code: borders must be strings"))
+    yield code -> next
 
-  def parse(text: String): RegionMap =
-    val root =
-      try ujson.read(text)
-      catch case NonFatal(e) => throw InvalidMap(s"invalid JSON: ${e.getMessage}")
+  private def checkBorders(all: Map[String, Vector[String]])(
+      code: String,
+      next: Vector[String]
+  ): Either[String, Unit] =
+    def problem(other: String): Option[String] =
+      if other == code then Some(s"$code borders itself")
+      else
+        all.get(other) match
+          case None                                => Some(s"$code borders unknown region \"$other\"")
+          case Some(back) if !back.contains(code) => Some(s"border $code-$other is not mutual")
+          case _                                   => None
 
-    val states = root.objOpt
-      .flatMap(_.get("states"))
-      .flatMap(_.objOpt)
-      .getOrElse(fail("expected an object with a \"states\" object"))
+    if next.distinct.size != next.size then Left(s"$code lists a border twice")
+    else next.iterator.flatMap(problem).nextOption().toLeft(())
 
-    val borders = ListMap.from(states.iterator.map((code, region) => code -> parseRegion(code, region)))
-    val sets = borders.map((code, list) => code -> list.toSet)
-
-    for (code, list) <- borders; other <- list do
-      if other == code then fail(s"region '$code' borders itself")
-      val back = sets.getOrElse(other, fail(s"region '$code' borders unknown region '$other'"))
-      if !back(code) then fail(s"border is not mutual: '$code' lists '$other' but not the reverse")
-
-    RegionMap(borders)
-
-  private def parseRegion(code: String, value: ujson.Value): Vector[String] =
-    val region = value.objOpt.getOrElse(fail(s"region '$code' is not an object"))
-    if region.get("name").flatMap(_.strOpt).isEmpty then fail(s"region '$code' has no name string")
-    val list = region
-      .get("borders")
-      .flatMap(_.arrOpt)
-      .getOrElse(fail(s"region '$code' has no borders array"))
-    list.iterator
-      .map(_.strOpt.getOrElse(fail(s"region '$code' has a border that is not a string")))
-      .toVector
-      .distinct
-
-  private def fail(message: String): Nothing = throw InvalidMap(message)
+  /** Applies `f` to every item, stopping at the first error. */
+  private def traverse[A, B](items: Vector[A])(f: A => Either[String, B]): Either[String, Vector[B]] =
+    items.foldLeft[Either[String, Vector[B]]](Right(Vector.empty)) { (done, item) =>
+      done.flatMap(bs => f(item).map(bs :+ _))
+    }

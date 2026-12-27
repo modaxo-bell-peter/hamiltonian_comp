@@ -1,68 +1,64 @@
 mod common;
 
-use route::loader;
+use std::path::Path;
 
-fn error(json: &str) -> String {
-    loader::parse(json).unwrap_err()
-}
+use common::DATA;
+use tour::loader::{load, parse, LoadError};
 
-/// A map document from `(code, borders)` pairs.
-fn document(states: &[(&str, &str)]) -> String {
-    let states: Vec<String> = states
-        .iter()
-        .map(|(code, borders)| format!(r#""{code}":{{"name":"N","borders":[{borders}]}}"#))
-        .collect();
-    format!(r#"{{"states":{{{}}}}}"#, states.join(","))
+fn rejected(text: &str, reason: &str) {
+    match parse(text) {
+        Err(e) => assert!(e.to_string().contains(reason), "unexpected message: {e}"),
+        Ok(map) => panic!("accepted {map:?}"),
+    }
 }
 
 #[test]
-fn supplied_file_loads() {
-    let map = loader::load(&common::data_file()).unwrap();
-    let wdc = map.index_of("wdc").unwrap();
-    let mut near: Vec<&str> = map.borders[wdc]
-        .iter()
-        .map(|&i| map.codes[i].as_str())
-        .collect();
-    near.sort();
-    assert_eq!(near, ["md", "va"]);
+fn loads_the_supplied_data() {
+    let map = load(Path::new(DATA)).unwrap();
+    assert_eq!(map.len(), 49);
+    assert_eq!(map["wdc"].name, "District of Columbia");
+    assert!(map["wdc"].borders.iter().eq(["md", "va"].iter()));
 }
 
 #[test]
 fn missing_file() {
-    let e = loader::load("no/such/file.json".as_ref()).unwrap_err();
-    assert!(e.contains("cannot read"), "{e}");
+    assert!(matches!(
+        load(Path::new("/no/such/file")),
+        Err(LoadError::Io(_))
+    ));
 }
 
 #[test]
-fn malformed_documents() {
-    assert!(error("{").contains("invalid JSON"));
-    assert!(error("[]").contains("states"));
-    assert!(error(r#"{"states":[]}"#).contains("states"));
-    assert!(error(r#"{"states":{"a":{"borders":[]}}}"#).contains("name"));
-    assert!(error(r#"{"states":{"a":{"name":"A"}}}"#).contains("borders"));
-    assert!(error(&document(&[("a", "1")])).contains("not a string"));
-    assert!(error(&document(&[("a b", "")])).contains("invalid region code"));
-}
-
-#[test]
-fn inconsistent_borders() {
-    assert!(error(&document(&[("a", r#""z""#)])).contains("unknown region 'z'"));
-    assert!(error(&document(&[("a", r#""a""#)])).contains("borders itself"));
-    assert!(error(&document(&[("a", r#""b","b""#), ("b", r#""a""#)])).contains("twice"));
-    assert!(error(&document(&[("a", r#""b""#), ("b", "")])).contains("not mutual"));
-}
-
-#[test]
-fn restriction_keeps_only_borders_between_chosen_regions() {
-    let map = loader::parse(&document(&[
-        ("a", r#""b""#),
-        ("b", r#""a","c""#),
-        ("c", r#""b""#),
-    ]))
-    .unwrap();
-    let part = map.restrict(&["c", "b"]).unwrap();
-    assert_eq!(part.codes, ["c", "b"]);
-    assert_eq!(part.borders, [[1], [0]]);
-    assert!(map.restrict(&["a", "a"]).unwrap_err().contains("twice"));
-    assert!(map.restrict(&["q"]).unwrap_err().contains("unknown"));
+fn invalid_input() {
+    rejected("{", "malformed JSON");
+    rejected("[]", "states");
+    rejected(r#"{"states": []}"#, "states");
+    rejected(
+        r#"{"states": {"": {"name": "A", "borders": []}}}"#,
+        "empty region code",
+    );
+    rejected(r#"{"states": {"a": {"borders": []}}}"#, "name");
+    rejected(r#"{"states": {"a": {"name": "A"}}}"#, "borders");
+    rejected(
+        r#"{"states": {"a": {"name": "A", "borders": [1]}}}"#,
+        "non-string",
+    );
+    rejected(
+        r#"{"states": {"a": {"name": "A", "borders": ["a"]}}}"#,
+        "itself",
+    );
+    rejected(
+        r#"{"states": {"a": {"name": "A", "borders": ["b"]}}}"#,
+        "unknown",
+    );
+    rejected(
+        r#"{"states": {"a": {"name": "A", "borders": ["b"]},
+                       "b": {"name": "B", "borders": []}}}"#,
+        "not mutual",
+    );
+    rejected(
+        r#"{"states": {"a": {"name": "A", "borders": ["b", "b"]},
+                       "b": {"name": "B", "borders": ["a"]}}}"#,
+        "twice",
+    );
 }

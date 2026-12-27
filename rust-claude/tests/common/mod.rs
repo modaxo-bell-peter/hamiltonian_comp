@@ -1,30 +1,44 @@
-use std::path::PathBuf;
+//! Helpers shared by the tests.
+#![allow(dead_code)]
 
-pub fn data_file() -> PathBuf {
-    PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/states.json"))
+use std::collections::BTreeSet;
+
+use tour::loader::{Map, Region};
+
+pub const DATA: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/states.json");
+
+/// Builds a map with the given regions and (mutual) borders.
+pub fn graph(codes: &[&str], edges: &[(&str, &str)]) -> Map {
+    let mut map: Map = codes
+        .iter()
+        .map(|c| {
+            (
+                c.to_string(),
+                Region {
+                    name: c.to_string(),
+                    borders: BTreeSet::new(),
+                },
+            )
+        })
+        .collect();
+    for (a, b) in edges {
+        map.get_mut(*a).unwrap().borders.insert(b.to_string());
+        map.get_mut(*b).unwrap().borders.insert(a.to_string());
+    }
+    map
 }
 
-/// Checks a route against the four conditions of the task.
-#[allow(dead_code)] // not every test file uses every helper
-pub fn assert_route(borders: &[Vec<usize>], start: usize, path: &[usize]) {
-    assert_eq!(path.first(), Some(&start), "wrong start");
-    assert_eq!(path.len(), borders.len(), "wrong number of regions");
-    let mut seen = vec![false; borders.len()];
-    for &v in path {
-        assert!(!std::mem::replace(&mut seen[v], true), "{v} visited twice");
+/// Checks all four conditions of the task.
+pub fn assert_valid(map: &Map, route: &[&str], start: &str, regions: &[&str]) {
+    assert_eq!(route.first(), Some(&start), "wrong start: {route:?}");
+    let visited: BTreeSet<&str> = route.iter().copied().collect();
+    assert_eq!(visited.len(), route.len(), "repeated region: {route:?}");
+    assert_eq!(
+        visited,
+        regions.iter().copied().collect(),
+        "wrong regions: {route:?}"
+    );
+    for step in route.windows(2) {
+        assert!(map[step[0]].borders.contains(step[1]), "no border {step:?}");
     }
-    for step in path.windows(2) {
-        assert!(borders[step[0]].contains(&step[1]), "no border {step:?}");
-    }
-}
-
-/// An undirected graph built from a list of edges.
-#[allow(dead_code)]
-pub fn graph(n: usize, edges: &[(usize, usize)]) -> Vec<Vec<usize>> {
-    let mut borders = vec![Vec::new(); n];
-    for &(a, b) in edges {
-        borders[a].push(b);
-        borders[b].push(a);
-    }
-    borders
 }

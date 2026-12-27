@@ -3,79 +3,78 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use std::time::Instant;
 
-use route::{loader, solver};
+use tour::{finder, loader};
 
-const USAGE: &str =
-    "usage: run.sh [--threads N] [--start CODE] [--regions CODE,CODE,...] [--file PATH]";
 const RUNS: usize = 10;
+const USAGE: &str = "usage: run.sh [--start CODE] [--regions CODE,CODE,...] [--file PATH]
+  --start    region to start from (default: wdc)
+  --regions  regions to visit (default: every region in the file)
+  --file     map to read (default: the states.json beside the program's source)";
 
 struct Options {
-    threads: usize,
     start: String,
     regions: Option<Vec<String>>,
     file: PathBuf,
 }
 
-fn options(mut args: impl Iterator<Item = String>) -> Result<Options, String> {
+/// Returns `None` if help was requested.
+fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Option<Options>, String> {
     let mut options = Options {
-        threads: 1,
         start: "wdc".to_string(),
         regions: None,
         file: PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/states.json")),
     };
     while let Some(flag) = args.next() {
-        if !["--threads", "--start", "--regions", "--file"].contains(&flag.as_str()) {
+        if flag == "--help" || flag == "-h" {
+            return Ok(None);
+        }
+        if !["--start", "--regions", "--file"].contains(&flag.as_str()) {
             return Err(format!("unknown argument '{flag}'\n{USAGE}"));
         }
         let value = args
             .next()
             .ok_or_else(|| format!("{flag} needs a value\n{USAGE}"))?;
         match flag.as_str() {
-            "--threads" => {
-                options.threads =
-                    value.parse().ok().filter(|&n| n > 0).ok_or_else(|| {
-                        format!("--threads needs a positive integer, not '{value}'")
-                    })?;
-            }
             "--start" => options.start = value,
-            "--regions" => {
-                options.regions = Some(value.split(',').map(|c| c.trim().to_string()).collect());
+            "--file" => options.file = value.into(),
+            _ => {
+                let codes = value.split(',').map(str::trim).filter(|c| !c.is_empty());
+                options.regions = Some(codes.map(String::from).collect());
             }
-            _ => options.file = PathBuf::from(value),
         }
     }
-    Ok(options)
+    Ok(Some(options))
 }
 
 fn run() -> Result<(), String> {
-    let options = options(std::env::args().skip(1))?;
-    let mut map = loader::load(&options.file)?;
-    if let Some(regions) = &options.regions {
-        map = map.restrict(regions)?;
-    }
-    let start = map
-        .index_of(&options.start)
-        .ok_or_else(|| format!("start region '{}' is not among the regions", options.start))?;
-    // Never start more threads than there are cores to run them.
-    let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
-    let threads = options.threads.min(cores);
+    let Some(options) = parse_args(std::env::args().skip(1))? else {
+        println!("{USAGE}");
+        return Ok(());
+    };
+    let map =
+        loader::load(&options.file).map_err(|e| format!("{}: {e}", options.file.display()))?;
+    let find = || {
+        finder::find_route(
+            black_box(&map),
+            black_box(&options.start),
+            options.regions.as_deref(),
+        )
+        .map_err(|e| e.to_string())
+    };
 
-    let mut times = [0.0; RUNS];
+    let mut times = [0.0f64; RUNS];
     let mut route = None;
     for time in &mut times {
         let began = Instant::now();
-        let result = solver::solve(black_box(&map.borders), black_box(start), threads);
-        route = black_box(result?);
+        let found = black_box(find()?);
         *time = began.elapsed().as_secs_f64() * 1000.0;
+        route = found;
     }
     times.sort_by(f64::total_cmp);
     let median = (times[RUNS / 2 - 1] + times[RUNS / 2]) / 2.0;
 
     match route {
-        Some(path) => {
-            let codes: Vec<&str> = path.iter().map(|&v| map.codes[v].as_str()).collect();
-            println!("{}", codes.join("->"));
-        }
+        Some(route) => println!("{}", route.join("->")),
         None => println!("No route exists"),
     }
     println!("Median time: {median:.2} ms");

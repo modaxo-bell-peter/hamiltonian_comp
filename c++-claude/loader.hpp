@@ -1,36 +1,25 @@
-// Reading and validating the map.  Knows nothing about route finding.
+// Reading and validating the map file.
 #pragma once
 
+#include <filesystem>
 #include <stdexcept>
 #include <string>
 #include <string_view>
 #include <vector>
 
-namespace tour {
-
-struct Region {
-    std::string code;
-    std::string name;
-    std::vector<int> borders;  // indices into Map::regions
-};
-
-struct Map {
-    std::vector<Region> regions;  // in file order
-
-    // Index of the region with this code, or -1.
-    int index_of(std::string_view code) const;
-};
+#include "solver.hpp"
 
 struct LoadError : std::runtime_error {
     using std::runtime_error::runtime_error;
 };
 
-// Both throw LoadError if the input is unreadable, malformed or inconsistent.
-Map parse_map(std::string_view json);
-Map load_map(const std::string& path);
+// Parses the contents of a states file. Throws LoadError if the JSON is
+// malformed or does not describe a consistent map.
+Graph parse_graph(std::string_view json);
 
-// The sub-map made of the listed regions and the borders among them.
-// Throws LoadError on an empty list, an unknown code or a repeated code.
-Map restrict_to(const Map& map, const std::vector<std::string>& codes);
+// As parse_graph, reading from a file.
+Graph load_graph(const std::filesystem::path& path);
 
-}  // namespace tour
+// The part of the map made up of the given regions and the borders among them.
+// Throws LoadError on an unknown or repeated code.
+Graph subgraph(const Graph& graph, const std::vector<std::string>& codes);

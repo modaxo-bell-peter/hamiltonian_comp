@@ -1,230 +1,123 @@
-# Finds a Hamiltonian path from a given start region.
-#
-# The method is a depth-first search that:
-# * tries the neighbour with the fewest onward moves first (Warnsdorff's rule);
-# * abandons a partial route as soon as the unvisited regions provably cannot be
-#   walked in one pass (see `Worker#feasible?`);
-# * remembers dead (visited set, current region) states.
-# It is exhaustive, so failure to find a route proves that none exists.
-#
-# Parallel search needs Crystal's execution contexts. A build with
-# `-Dwithout_mt` leaves them out and is strictly single-threaded.
-{% unless flag?(:without_mt) %}
-  require "wait_group"
-{% end %}
 require "./loader"
-require "./bitset"
+require "./wide_set"
 
-module Hamiltonian
-  # A partial route: the regions so far and those still to be visited.
-  record Prefix(S), path : Array(Int32), unvisited : S
+# Finds a Hamiltonian path: a route from a start region that visits every region
+# of the graph exactly once.
+#
+# The search is a depth-first backtracking over bit sets with three refinements:
+#
+# * a partial route is abandoned as soon as the unvisited regions can no longer
+#   be threaded in one pass (see `Search#chain?`);
+# * the neighbour with the fewest onward moves is tried first;
+# * positions (current region, unvisited set) known to fail are remembered.
+module Finder
+  # Returns the route as region codes, or nil if there is none.
+  def self.find(graph : Loader::Graph, start : String) : Array(String)?
+    from = graph.index(start)
 
-  class Finder
-    PREFIXES_PER_THREAD = 32
-
-    getter threads : Int32
-    {% unless flag?(:without_mt) %}
-      @context : Fiber::ExecutionContext::Parallel?
-    {% end %}
-
-    # With more than one thread, the context is created here, once, so that
-    # repeated searches reuse its system threads.
-    def initialize(@map : RegionMap, threads : Int32 = 1)
-      raise ArgumentError.new("threads must be at least 1") if threads < 1
-      cores = {% if flag?(:without_mt) %} 1 {% else %} Math.max(System.cpu_count.to_i32, 1) {% end %}
-      @threads = Math.min(threads, cores)
-      {% unless flag?(:without_mt) %}
-        @context = @threads > 1 ? Fiber::ExecutionContext::Parallel.new("search", @threads) : nil
-      {% end %}
-    end
-
-    # Returns the route as region codes, or nil if there is none.
-    def find(start : String) : Array(String)?
-      from = @map.index(start)
-      path =
-        if @map.size <= 64
-          search(0_u64, from)
-        elsif @map.size <= 128
-          search(0_u128, from)
-        else
-          search(WideSet.empty(@map.size), from)
-        end
-      path.try &.map { |i| @map.codes[i] }
-    end
-
-    private def search(empty : S, start : Int32) : Array(Int32)? forall S
-      adjacency = @map.neighbours.map do |list|
-        list.reduce(empty) { |set, i| Bits.with(set, i) }
+    # Generics are specialised at compile time, so maps that fit in a machine
+    # integer pay nothing for the support of larger ones.
+    route =
+      if graph.size <= 64
+        Search(UInt64).new(graph).route(from)
+      elsif graph.size <= 128
+        Search(UInt128).new(graph).route(from)
+      else
+        Search(WideSet).new(graph).route(from)
       end
-      unvisited = empty
-      @map.size.times { |i| unvisited = Bits.with(unvisited, i) unless i == start }
-      root = Prefix(S).new([start], unvisited)
 
-      stop = Atomic(Bool).new(false)
-      worker = Worker(S).new(adjacency, pointerof(stop))
-      return root.path if Bits.empty?(unvisited)
-      return unless worker.feasible?(start, unvisited)
-
-      {% unless flag?(:without_mt) %}
-        if context = @context
-          return search_parallel(context, adjacency, worker, root)
-        end
-      {% end %}
-      worker.run(root)
-    end
-
-    {% unless flag?(:without_mt) %}
-      # Splits the top of the search tree into many subtrees, which the threads
-      # take from a shared queue until one finds a route or all are exhausted.
-      private def search_parallel(context, adjacency : Array(S), splitter : Worker(S), root : Prefix(S)) : Array(Int32)? forall S
-        frontier = [root]
-        while frontier.size < threads * PREFIXES_PER_THREAD
-          deeper = [] of Prefix(S)
-          frontier.each do |prefix|
-            splitter.expand(prefix) do |child|
-              return child.path if Bits.empty?(child.unvisited)
-              deeper << child
-            end
-          end
-          return if deeper.empty?
-          frontier = deeper
-        end
-
-        stop = Atomic(Bool).new(false)
-        flag = pointerof(stop)
-        cursor = Atomic(Int32).new(0)
-        results = Channel(Array(Int32)).new(threads)
-        group = WaitGroup.new(threads)
-
-        threads.times do
-          context.spawn do
-            worker = Worker(S).new(adjacency, flag)
-            until stop.get(:relaxed)
-              i = cursor.add(1)
-              break if i >= frontier.size
-              if path = worker.run(frontier[i])
-                stop.set(true)
-                results.send(path)
-              end
-            end
-          ensure
-            group.done
-          end
-        end
-
-        group.wait
-        results.close
-        results.receive?
-      end
-    {% end %}
+    route.try &.map { |i| graph.codes[i] }
   end
 
-  # The state belonging to one thread of the search.
-  class Worker(S)
-    MEMO_LIMIT = 1 << 20
+  # `S` is a set of region numbers: an unsigned integer or a `WideSet`.
+  private class Search(S)
+    # Bounds the memory used by the record of failed positions.
+    MEMO_LIMIT = 1_000_000
 
-    @path = [] of Int32
     @empty : S
+    @single : Array(S)
+    @adjacent : Array(S)
 
-    def initialize(@adjacency : Array(S), @stop : Pointer(Atomic(Bool)))
-      n = @adjacency.size
-      @empty = @adjacency[0] ^ @adjacency[0]
-      @dead = Set({S, Int32}).new
-      # One list of candidate moves per depth, reused to avoid allocation.
-      @moves = Array(Array({Int32, Int32})).new(n) { [] of {Int32, Int32} }
-      # Scratch space for the depth-first numbering in `feasible?`.
-      @order = Array(Int32).new(n, 0)
-      @low = Array(Int32).new(n, 0)
-      @seen = @empty
-      @open = @empty
-      @cuts = @empty
-      @clock = 0
+    def initialize(graph : Loader::Graph)
+      size = graph.size
+      @empty = Bits.empty(S, size).as(S)
+      @single = Array(S).new(size) { |i| Bits.single(S, size, i) }
+      @adjacent = graph.neighbours.map { |list| list.reduce(@empty) { |set, i| set | @single[i] } }
+      @found = Array(Int32).new(size)
+      @failed = Set({S, Int32}).new
+      # Scratch space for `chain?`.
+      @order = Array(Int32).new(size, 0)
+      @low = Array(Int32).new(size, 0)
+      @counter = 0
     end
 
-    # Searches below `prefix`, returning a complete route if there is one.
-    def run(prefix : Prefix(S)) : Array(Int32)?
-      @path.clear
-      @path.concat(prefix.path)
-      descend(prefix.path.last, prefix.unvisited) ? @path.dup : nil
+    def route(start : Int32) : Array(Int32)?
+      unvisited = @single.reduce(@empty) { |set, one| set | one } ^ @single[start]
+      @found << start
+      extend_from(start, unvisited) ? @found : nil
     end
 
-    # Yields each viable one-step extension of `prefix`, most promising first.
-    def expand(prefix : Prefix(S), & : Prefix(S) ->)
-      moves(prefix.path.last, prefix.unvisited, prefix.path.size - 1).each do |(_, nxt)|
-        rest = prefix.unvisited ^ Bits.with(@empty, nxt)
-        next unless Bits.empty?(rest) || feasible?(nxt, rest)
-        yield Prefix(S).new(prefix.path + [nxt], rest)
-      end
-    end
+    private def extend_from(here : Int32, unvisited : S) : Bool
+      return true if unvisited == @empty
 
-    private def descend(head : Int32, unvisited : S) : Bool
-      return true if Bits.empty?(unvisited)
-      return false if @stop.value.get(:relaxed)
-      key = {unvisited, head}
-      return false if @dead.includes?(key)
+      key = {unvisited, here}
+      return false if @failed.includes?(key)
 
-      moves(head, unvisited, @path.size - 1).each do |(_, nxt)|
-        rest = unvisited ^ Bits.with(@empty, nxt)
-        next unless Bits.empty?(rest) || feasible?(nxt, rest)
-        @path << nxt
-        return true if descend(nxt, rest)
-        @path.pop
+      if chain?(here, unvisited)
+        moves = [] of {Int32, Int32}
+        Bits.each(@adjacent[here] & unvisited) do |to|
+          moves << {Bits.count(@adjacent[to] & unvisited), to}
+        end
+        moves.unstable_sort!
+
+        moves.each do |(_, to)|
+          @found << to
+          return true if extend_from(to, unvisited ^ @single[to])
+          @found.pop
+        end
       end
 
-      @dead << key if @dead.size < MEMO_LIMIT
+      @failed << key if @failed.size < MEMO_LIMIT
       false
     end
 
-    # The unvisited neighbours of `head` as {onward moves, region}, sorted.
-    # The list is valid until the next call made at the same depth.
-    private def moves(head : Int32, unvisited : S, depth : Int32) : Array({Int32, Int32})
-      found = @moves[depth]
-      found.clear
-      Bits.each(@adjacency[head] & unvisited) do |i|
-        found << {(@adjacency[i] & unvisited).popcount.to_i32, i}
-      end
-      found.sort!
-      found
+    # A necessary condition for a route from `here` through all of `unvisited`:
+    # those regions are all reachable, and their biconnected blocks form a
+    # single chain with `here` at one end. A route cannot return through a cut
+    # vertex, so any branching in the tree of blocks strands some region.
+    private def chain?(here : Int32, unvisited : S) : Bool
+      @order.fill(0)
+      @counter = 0
+      scope = unvisited | @single[here]
+      return false if visit(here, scope) < 0
+      @counter == Bits.count(scope)
     end
 
-    # Necessary conditions for a path that starts at `head` and covers all of
-    # `unvisited`, checked with one pass of Tarjan's block (biconnected
-    # component) algorithm. The regions must be connected, and their blocks must
-    # form a single chain with `head` at one end: no region joins more than two
-    # blocks (`head` only one), and no block is entered from more than two sides.
-    def feasible?(head : Int32, unvisited : S) : Bool
-      allowed = Bits.with(unvisited, head)
-      @seen = @open = @cuts = @empty
-      @clock = 0
-      visit(head, allowed) && @seen == allowed
-    end
+    # Tarjan's articulation point search. Returns the number of blocks hanging
+    # below the still-open block of `v`, or -1 once the blocks cannot be a chain.
+    private def visit(v : Int32, scope : S) : Int32
+      @counter += 1
+      @order[v] = @low[v] = @counter
+      closed = 0 # blocks that hang from v itself
+      open = 0   # blocks that hang from other members of v's open block
 
-    private def visit(v : Int32, allowed : S) : Bool
-      @seen = Bits.with(@seen, v)
-      @open = Bits.with(@open, v)
-      @order[v] = @low[v] = (@clock += 1)
+      Bits.each(@adjacent[v] & scope) do |w|
+        if @order[w] == 0
+          below = visit(w, scope)
+          return -1 if below < 0
 
-      # The root (order 1) starts as if it had no block above it, like any
-      # other region, except that it may belong to only one block in total.
-      Bits.each(@adjacency[v] & allowed) do |w|
-        if Bits.includes?(@seen, w)
+          if @low[w] >= @order[v]
+            closed += 1
+          else
+            open += below
+            @low[v] = Math.min(@low[v], @low[w])
+          end
+        else
           @low[v] = Math.min(@low[v], @order[w])
-          next
         end
-
-        before = @open
-        return false unless visit(w, allowed)
-        @low[v] = Math.min(@low[v], @low[w])
-        next if @low[w] < @order[v]
-
-        # `v` separates the block just completed from the rest of the map.
-        return false if Bits.includes?(@cuts, v)
-        @cuts = Bits.with(@cuts, v)
-        members = @open ^ before
-        return false if (members & @cuts).popcount > 1
-        @open = before
       end
-      true
+
+      closed + open > 1 ? -1 : closed + open
     end
   end
 end

@@ -2,62 +2,58 @@
 
 require "optparse"
 require_relative "loader"
-require_relative "route_finder"
+require_relative "finder"
 
 # Command line front end.
-module Main
+module CLI
   RUNS = 10
 
   module_function
 
+  # Returns the process exit status.
   def run(argv, out: $stdout, err: $stderr)
-    options = parse_options(argv)
-    return out.puts(options[:help]) || 0 if options[:help]
-
-    graph = Loader.load(options[:file])
-    finder = RouteFinder.new(graph, start: options[:start], regions: options[:regions] || graph.keys)
-
-    if options[:threads] > 1 && !RouteFinder.parallel?
-      out.puts "This Ruby cannot run work in parallel; searching on a single thread."
-    end
-    route, median = measure(finder, options[:threads])
-    out.puts(route ? route.join("->") : "No route exists")
-    out.puts format("Median time: %.2f ms", median)
-    0
-  rescue OptionParser::ParseError, Loader::Error, ArgumentError => e
-    err.puts "error: #{e.message}"
-    1
-  end
-
-  def parse_options(argv)
-    options = { threads: 1, start: "wdc", file: File.join(__dir__, "states.json") }
-    parser = OptionParser.new do |opts|
-      opts.banner = "Usage: run.sh [options]"
-      opts.on("--threads N", /\A\d+\z/, "cores to use (default 1)") { |n| options[:threads] = Integer(n, 10) }
-      opts.on("--start CODE", "region to start from (default wdc)") { |code| options[:start] = code }
-      opts.on("--regions A,B,C", Array, "visit only these regions") { |list| options[:regions] = list }
-      opts.on("--file PATH", "map to read (default states.json)") { |path| options[:file] = path }
-      opts.on("-h", "--help", "show this help") { options[:help] = opts.help }
-    end
+    options = { start: "wdc", data: File.join(__dir__, "states.json"), regions: nil }
+    parser = option_parser(options)
     rest = parser.parse(argv)
     raise OptionParser::NeedlessArgument, rest.join(" ") unless rest.empty?
+    return out.puts(parser.help) || 0 if options[:help]
 
-    options
+    graph = Loader.load(options[:data])
+    finder = Finder.new(graph, options[:regions] || graph.keys)
+    route, median = measure(finder, options[:start])
+    out.puts(route ? route.join("->") : "No route exists")
+    out.puts(format("Median time: %.2f ms", median))
+    0
+  rescue OptionParser::ParseError, Loader::Error, ArgumentError => e
+    err.puts("error: #{e.message}")
+    2
   end
 
-  # Times the route finder alone; returns the route and the median in ms.
-  def measure(finder, threads)
+  # Times the route finder alone; returns [route, median milliseconds].
+  def measure(finder, start)
     route = nil
     times = Array.new(RUNS) do
-      began = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      route = finder.find(threads: threads)
-      (Process.clock_gettime(Process::CLOCK_MONOTONIC) - began) * 1000.0
-    end.sort
-    [route, (times[(RUNS - 1) / 2] + times[RUNS / 2]) / 2]
+      before = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      route = finder.route(start)
+      (Process.clock_gettime(Process::CLOCK_MONOTONIC) - before) * 1000
+    end
+    [route, median(times)]
+  end
+
+  def median(values)
+    sorted = values.sort
+    (sorted[(sorted.size - 1) / 2] + sorted[sorted.size / 2]) / 2.0
+  end
+
+  def option_parser(options)
+    OptionParser.new do |o|
+      o.banner = "Usage: run.sh [options]"
+      o.on("--start CODE", "region to start from (default wdc)") { options[:start] = it }
+      o.on("--regions CODES", Array, "comma-separated regions to visit (default all)") { options[:regions] = it }
+      o.on("--data FILE", "map file (default states.json)") { options[:data] = it }
+      o.on("-h", "--help", "show this help") { options[:help] = true }
+    end
   end
 end
 
-if $PROGRAM_NAME == __FILE__
-  RubyVM::YJIT.enable if defined?(RubyVM::YJIT.enable)
-  exit Main.run(ARGV)
-end
+exit CLI.run(ARGV) if $PROGRAM_NAME == __FILE__

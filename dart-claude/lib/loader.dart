@@ -1,122 +1,97 @@
-/// Reads and validates the map file, and narrows it to the regions of interest.
+/// Reading and validating the map file. Nothing here knows about routes.
 library;
 
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
-/// The map could not be read, or does not describe a valid map.
-class MapException implements Exception {
-  MapException(this.message);
+/// The map could not be read, is malformed, or a requested region is unknown.
+class MapError implements Exception {
+  MapError(this.message);
   final String message;
+
   @override
   String toString() => message;
 }
 
-/// An undirected graph of regions. Regions are numbered from 0.
-///
-/// Holds only lists and strings, so it can be sent to another isolate.
+/// An undirected graph of regions. Index `i` refers to `codes[i]`.
 class RegionMap {
-  RegionMap._(this.codes, this.names, this.borders);
+  RegionMap(this.codes, this.neighbours);
 
   final List<String> codes;
-  final List<String> names;
-
-  /// `borders[i]` lists the neighbours of region `i`.
-  final List<Int32List> borders;
-
-  int get length => codes.length;
+  final List<Set<int>> neighbours;
 
   int indexOf(String code) {
     final index = codes.indexOf(code);
-    if (index < 0) throw MapException('unknown region "$code"');
+    if (index < 0) throw MapError('unknown region "$code"');
     return index;
   }
 
-  /// The map containing only [wanted] and the borders between them.
-  RegionMap restrictedTo(List<String> wanted) {
-    final newIndex = <int, int>{};
-    for (final code in wanted) {
-      final old = indexOf(code);
-      if (newIndex.containsKey(old)) {
-        throw MapException('region "$code" is listed twice');
-      }
-      newIndex[old] = newIndex.length;
-    }
-    return RegionMap._(
-      [for (final old in newIndex.keys) codes[old]],
-      [for (final old in newIndex.keys) names[old]],
+  /// The map containing only [wanted], keeping the borders between them.
+  RegionMap restrictedTo(Iterable<String> wanted) {
+    final kept = {for (final code in wanted) indexOf(code)}.toList()..sort();
+    final renumbered = {for (var i = 0; i < kept.length; i++) kept[i]: i};
+    return RegionMap(
+      [for (final old in kept) codes[old]],
       [
-        for (final old in newIndex.keys)
-          Int32List.fromList([
-            for (final next in borders[old]) ?newIndex[next],
-          ]),
+        for (final old in kept)
+          {for (final other in neighbours[old]) ?renumbered[other]},
       ],
     );
   }
 }
 
+/// Reads the map stored in the file at [path].
 RegionMap loadMap(String path) {
   final String text;
   try {
     text = File(path).readAsStringSync();
   } on FileSystemException catch (e) {
-    throw MapException('cannot read $path: ${e.osError?.message ?? e.message}');
+    throw MapError('cannot read "$path": ${e.osError?.message ?? e.message}');
   }
   return parseMap(text);
 }
 
+/// Parses and validates the contents of a map file.
 RegionMap parseMap(String text) {
-  final Object? document;
+  final Object? root;
   try {
-    document = jsonDecode(text);
+    root = jsonDecode(text);
   } on FormatException catch (e) {
-    throw MapException('not valid JSON: ${e.message}');
+    throw MapError('invalid JSON: ${e.message}');
   }
-  if (document is! Map || document['states'] is! Map) {
-    throw MapException('expected an object with a "states" object');
-  }
-  final states = (document['states'] as Map).cast<String, Object?>();
+  if (root case {'states': final Map<String, dynamic> states}) {
+    final codes = states.keys.toList();
+    final index = {for (var i = 0; i < codes.length; i++) codes[i]: i};
+    final neighbours = List.generate(codes.length, (_) => <int>{});
 
-  final index = <String, int>{};
-  for (final code in states.keys) {
-    if (code.isEmpty) throw MapException('empty region code');
-    index[code] = index.length;
-  }
-
-  final names = <String>[];
-  final neighbours = <Set<int>>[];
-  for (final MapEntry(key: code, value: region) in states.entries) {
-    if (region case {'name': final String name, 'borders': final List others}) {
-      names.add(name);
-      final found = <int>{};
-      for (final other in others) {
-        final next = index[other];
-        if (next == null) {
-          throw MapException('"$code" borders unknown region "$other"');
+    for (var i = 0; i < codes.length; i++) {
+      final code = codes[i];
+      if (states[code]
+          case {'name': String(), 'borders': final List<dynamic> borders}) {
+        for (final border in borders) {
+          final other = index[border];
+          if (other == null) {
+            throw MapError('"$code" borders unknown region "$border"');
+          }
+          if (other == i) throw MapError('"$code" borders itself');
+          if (!neighbours[i].add(other)) {
+            throw MapError('"$code" lists "$border" twice');
+          }
         }
-        if (other == code) throw MapException('"$code" borders itself');
-        if (!found.add(next)) {
-          throw MapException('"$code" lists "$other" twice');
-        }
-      }
-      neighbours.add(found);
-    } else {
-      throw MapException('"$code" needs a "name" string and a "borders" list');
-    }
-  }
-
-  final codes = states.keys.toList();
-  for (var i = 0; i < codes.length; i++) {
-    for (final j in neighbours[i]) {
-      if (!neighbours[j].contains(i)) {
-        throw MapException(
-          '"${codes[i]}" borders "${codes[j]}" but not the reverse',
-        );
+      } else {
+        throw MapError('"$code" needs a string "name" and a list "borders"');
       }
     }
+
+    for (var i = 0; i < codes.length; i++) {
+      for (final j in neighbours[i]) {
+        if (!neighbours[j].contains(i)) {
+          throw MapError(
+              '"${codes[i]}" borders "${codes[j]}" but not the reverse');
+        }
+      }
+    }
+    return RegionMap(codes, neighbours);
   }
-  return RegionMap._(codes, names, [
-    for (final set in neighbours) Int32List.fromList(set.toList()),
-  ]);
+  throw MapError('expected an object with a "states" object');
 }

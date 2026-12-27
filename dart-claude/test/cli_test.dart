@@ -1,61 +1,73 @@
+import 'dart:io';
+
 import '../lib/cli.dart';
 import 'support.dart';
 
-/// Runs the program in process, returning (status, stdout lines, stderr).
-Future<(int, List<String>, String)> invoke(List<String> args) async {
-  final out = StringBuffer(), err = StringBuffer();
-  final status = await run(args, out, err);
-  return (status, out.toString().trimRight().split('\n'), err.toString());
+/// Runs `run.sh`, returning the exit code and the lines of each stream.
+(int, List<String>, String) run(List<String> args, {String? from}) {
+  final script = File('run.sh').absolute.path;
+  final result = Process.runSync(script, args, workingDirectory: from);
+  final out = '${result.stdout}'.trimRight();
+  return (result.exitCode, out.split('\n'), '${result.stderr}');
 }
 
-final timeLine = RegExp(r'^Median time: \d+\.\d\d ms$');
+final timing = RegExp(r'^Median time: \d+\.\d\d ms$');
 
 void cliTests() {
-  test('prints the route and then the median time', () async {
-    for (final threads in ['1', '4', '100000']) {
-      final (status, lines, _) = await invoke(['--threads', threads]);
-      checkEquals(status, 0);
-      checkEquals(lines.length, 2);
-      check(lines[0].startsWith('wdc->'));
-      checkEquals(lines[0].split('->').toSet().length, 49);
-      check(timeLine.hasMatch(lines[1]), lines[1]);
+  test('median', () {
+    equals(median([3, 1, 2]), 2.0);
+    equals(median([4, 1, 3, 2]), 2.5);
+  });
+
+  test('default run prints a full route then the time', () {
+    final (code, out, err) = run([]);
+    check(code == 0, err);
+    equals(out.length, 2);
+    check(out[0].startsWith('wdc->'));
+    equals(out[0].split('->').toSet().length, 49);
+    check(timing.hasMatch(out[1]), out[1]);
+  });
+
+  test('different start and regions', () {
+    final (code, out, _) = run(['--start=pa', '--regions', 'wdc,md,pa']);
+    equals(code, 0);
+    equals(out[0], 'pa->md->wdc');
+  });
+
+  test('no route', () {
+    final (code, out, _) = run(['--regions', 'wdc,ca']);
+    equals(code, 0);
+    equals(out[0], 'No route exists');
+    check(timing.hasMatch(out.last));
+  });
+
+  test('map comes from the file, relative to the caller', () {
+    final temp = Directory.systemTemp.createTempSync('tour');
+    try {
+      File('${temp.path}/map.json').writeAsStringSync('{"states": {'
+          '"x": {"name": "X", "borders": ["y"]},'
+          '"y": {"name": "Y", "borders": ["x"]}}}');
+      final (code, out, err) =
+          run(['--data', 'map.json', '--start', 'y'], from: temp.path);
+      check(code == 0, err);
+      equals(out[0], 'y->x');
+    } finally {
+      temp.deleteSync(recursive: true);
     }
   });
 
-  test('prints "No route exists"', () async {
-    final (status, lines, _) = await invoke(['--start', 'nh']);
-    checkEquals(status, 0);
-    checkEquals(lines.first, 'No route exists');
-    check(timeLine.hasMatch(lines.last));
-  });
-
-  test('accepts a start and a list of regions', () async {
-    final (status, lines, _) = await invoke([
-      '--start',
-      'me',
-      '--regions',
-      'vt,nh,me',
-    ]);
-    checkEquals(status, 0);
-    checkEquals(lines.first, 'me->nh->vt');
-  });
-
-  test('rejects bad arguments and unknown regions', () async {
-    for (final args in [
-      ['--threads', '0'],
-      ['--threads', 'two'],
-      ['--threads'],
-      ['--bogus', '1'],
-      ['--start', 'xx'],
-      ['--regions', 'md,va'], // leaves out the start
-      ['--file', 'missing.json'],
-    ]) {
-      final (status, _, error) = await invoke(args);
-      check(status != 0 && error.startsWith('error: '), '$args: $error');
-    }
-  });
-
-  test('takes the median of an even number of times', () {
-    checkEquals(median([4, 1, 3, 2]), 2.5);
+  test('errors are reported with a non-zero exit code', () {
+    const cases = {
+      '--start xx': (1, 'unknown region'),
+      '--regions md,va': (1, 'unknown region "wdc"'),
+      '--data nope.json': (1, 'cannot read'),
+      '--start': (2, 'needs a value'),
+      '--bogus': (2, 'unknown argument'),
+    };
+    cases.forEach((args, expected) {
+      final (code, _, err) = run(args.split(' '));
+      equals(code, expected.$1);
+      check(err.contains(expected.$2), err);
+    });
   });
 }
