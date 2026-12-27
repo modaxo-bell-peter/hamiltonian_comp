@@ -658,15 +658,6 @@ Weaknesses
 - Many ways to do the same thing (mutable and immutable collections, classes and case classes, var and val), so code style varies a lot between programmers
 - scala-cli starts a background build server (Bloop) that keeps a JVM running afterwards. I had to stop it before benchmarking so it wouldn't affect the timings.
 
-# Conclusions
-
-Probably my biggest takeaway is that the algorithm implementation has to fit the language. Using an approach that fits interpreted languages like Python or Ruby and
-relies heavily on Maps (aka as Hashes) does not translate very directly to other languages.
-
-Expressiveness of the languages is less of a distinguishing feature than I had expected.
-
-Everything else being equal, I would probably choose typescript to implement a concept.
-
 ## Claude writing each version from scratch
 
 The versions above were written by hand over several years.  As a second experiment I
@@ -681,29 +672,32 @@ started with `tools/run_session.sh`, and `tools/collect.py` extracts the figures
 This is a different problem from the one measured above: the route must visit all 48 contiguous states
 plus the District of Columbia, not the 32 eastern ones, the program reads the map from a file at run
 time, and it may use several threads.  The times are therefore **not comparable** with the table
-at the top of this document, and the two sets of lines of code are not comparable either.
+at the top of this document.  The line counts can be set side by side, but they measure different amounts of work (see below).
 
-| Language   | Output tokens | Cost ($) | Solution lines | Loader lines | Test lines | 1 thread (ms) | 8 threads (ms) |
-|------------|--------------:|---------:|---------------:|-------------:|-----------:|--------------:|---------------:|
-| C++        |        20,891 |     0.39 |            314 |          296 |        167 |          0.03 |           0.03 |
-| C#         |        20,417 |     0.39 |            250 |           96 |        200 |          0.14 |           4.51 |
-| Crystal    |        26,988 |     0.59 |            314 |           71 |        218 |          0.02 |           1.22 |
-| Dart       |        18,627 |     0.35 |            276 |          102 |        272 |          0.16 |           2.03 |
-| Elixir     |        18,084 |     0.38 |            230 |           68 |        186 |          0.07 |           2.60 |
-| Go         |        16,978 |     0.33 |            271 |          102 |        335 |          0.03 |           0.85 |
-| Haskell    |        20,196 |     0.39 |            182 |          124 |        150 |          0.06 |           1.13 |
-| Java       |        18,476 |     0.43 |            246 |           53 |        226 |          0.24 |           2.06 |
-| Python     |        15,080 |     0.30 |            282 |           58 |        180 |          0.66 |           0.72 |
-| Ruby       |        13,677 |     0.28 |            218 |           41 |        162 |          0.15 |          14.40 |
-| Rust       |        21,304 |     0.41 |            336 |           97 |        296 |          0.01 |           0.01 |
-| Scala      |        17,379 |     0.35 |            230 |           39 |        167 |          0.28 |           3.09 |
-| Typescript |        22,351 |     0.44 |            285 |           81 |        229 |          0.09 |           2.13 |
+| Language   | Output tokens | Cost ($) | Claude's solution lines | Hand-written lines | 1 thread (ms) | 8 threads (ms) |
+|------------|--------------:|---------:|------------------------:|-------------------:|--------------:|---------------:|
+| C++        |        20,891 |     0.39 |                     314 |                217 |          0.03 |           0.03 |
+| C#         |        20,417 |     0.39 |                     250 |                130 |          0.14 |           4.51 |
+| Crystal    |        26,988 |     0.59 |                     314 |                101 |          0.02 |           1.22 |
+| Dart       |        18,627 |     0.35 |                     276 |                114 |          0.16 |           2.03 |
+| Elixir     |        18,084 |     0.38 |                     230 |                 96 |          0.07 |           2.60 |
+| Go         |        16,978 |     0.33 |                     271 |                113 |          0.03 |           0.85 |
+| Haskell    |        20,196 |     0.39 |                     182 |                 96 |          0.06 |           1.13 |
+| Java       |        18,476 |     0.43 |                     246 |                123 |          0.24 |           2.06 |
+| Python     |        15,080 |     0.30 |                     282 |                 84 |          0.66 |           0.72 |
+| Ruby       |        13,677 |     0.28 |                     218 |                 95 |          0.15 |          14.40 |
+| Rust       |        21,304 |     0.41 |                     336 |                122 |          0.01 |           0.01 |
+| Scala      |        17,379 |     0.35 |                     230 |                 90 |          0.28 |           3.09 |
+| Typescript |        22,351 |     0.44 |                     285 |                115 |          0.09 |           2.13 |
 
 - **Output tokens** and **cost** are what the session generated and what it cost, taken from the transcript.  Cost includes
   reading the same context repeatedly, so the output tokens are the better measure of effort.  The thirteen sessions
   together produced 250,448 output tokens, cost $5.04 and took 53 minutes.
-- **Solution lines** are the lines of code (counted with tokei, as above) in the files that find the route and run the
-  program.  **Loader lines** are the code that reads and validates the JSON, and **test lines** are the tests.  Build files are not counted.
+- **Claude's solution lines** are the lines of code (counted with tokei, as above) in the files that find the route and run the
+  program.  They leave out the code that reads and validates the JSON, the tests and the build files.  **Hand-written lines** are
+  the figures from the first results table (for Java, the pure Java version; Spring is 125).  They are not like for like: the hand-written
+  versions solve the 32-state problem, with the map in the code, and have no file loading, tests or threading (some take a start state on the
+  command line), so Claude's versions do more work for their lines.
 - **1 thread** and **8 threads** are the median over three invocations of the program's own median of 10 runs,
   timing the route finder alone, on the same machine as above.  Every route was checked
   independently against `states.json`: it starts at `wdc`, visits all 49 regions once, and uses only real borders.
@@ -719,7 +713,7 @@ What stands out:
   of each language's threads or processes, not how fast the search could be made.
 - At these speeds the figures are partly measurement noise: the programs print two decimal places of a millisecond, so C++ (0.03 ms) and Rust (0.01 ms)
   are hardly distinguishable.  The whole set was timed three times, and the runs differed by up to a factor of two in places (for example Dart at 8 threads: 1.12, 2.10 and 2.03 ms), so the table shows the latest run and the figures are only a guide.  Differences of a few hundredths of a millisecond should not be read as meaningful.
-- Rust and C++ needed the most code (336 and 314 solution lines).  C++ also wrote its own 274-line JSON parser, as the standard library has none, which is why its loader is so large.  Haskell needed the least solution
+- Rust and C++ needed the most code (336 and 314 solution lines).  C++ also wrote its own 274-line JSON parser, as the standard library has none, which is not counted in its solution lines.  Haskell needed the least solution
   code (182 lines), then Ruby (218), and Elixir and Scala (230).  Java, Rust and Scala used an outside JSON library, as the task allowed where the language has none.
 - Sessions took between 1.5 and 13 minutes.  Elixir took longest and Crystal needed the most tokens.  Crystal
   also needed 19 turns, chasing an intermittent hang in its parallel code and checking with `strace` that one thread really meant one thread.
@@ -732,6 +726,39 @@ Ruby was run three times.  The first attempt was stopped by hand after 11 minute
 code on large synthetic mazes with a ten minute timeout, which has nothing to do with the task.  The second finished in under two minutes, but
 its session had listed two earlier attempts that I had left next to it, so I moved them out of the repository and ran it again.  The third run is the one reported.
 The earlier attempts and their transcripts are kept outside the repository.  The two earliest attempts at the task, for Go and Ruby, were written against an earlier version of the task description.
+
+# Conclusions
+
+Probably my biggest takeaway is that the algorithm implementation has to fit the language. Using an approach that fits interpreted languages like Python or Ruby and
+relies heavily on Maps (aka as Hashes) does not translate very directly to other languages.
+
+Expressiveness of the languages is less of a distinguishing feature than I had expected.
+
+Everything else being equal, I would probably choose typescript to implement a concept.
+
+### What the Claude experiment added
+
+The experiment above (Claude writing every version from scratch) agrees with the first point and adds some of its own.  These are
+written from the figures in that section, so adjust the wording to suit.
+
+- **The approach mattered far more than the language.**  Given only the problem, Claude reached the same method in every language: try the
+  neighbour with the fewest onward moves first (Warnsdorff's rule, named in 11 of the 13), and (in most of them) give up on a branch once the remaining states can no
+  longer form a path.  All 13 also turned the state codes into small integers and tracked the visited states in a bit mask or a flat array,
+  not the name-keyed maps and sets that most of the hand-written versions use.  The effect is large: Python went from 75 ms to 0.66 ms, Ruby from 62 ms to 0.15 ms
+  and Go from 33 ms to 0.03 ms, on a bigger problem.  (These are not strictly comparable, since the two problems and the way they are timed differ, but the
+  size of the gap is not in doubt.)  Once the approach is right, the choice of language is worth less than a millisecond.
+- **The same design worked in every language.**  The differences were in the details: how each handled parallelism (goroutines, worker
+  processes, worker threads and so on) and how much code it took.  This qualifies the first point above, in that the design that worked best was not tied to the idioms of
+  any one language, and it worked in Python and Ruby as well as in the compiled languages.
+- **More threads did not help.**  With a search that takes microseconds, 8 threads were slower in 11 of the 13 languages and the same in the other two
+  (C++ and Rust, which only start threads if a short single-threaded attempt fails).  A multi-core version only pays off when the problem is hard enough to need it.
+- **The effort was similar everywhere.**  Each session needed 14,000 to 27,000 output tokens, $0.27 to $0.59 and 1.5 to 13 minutes, and produced a route that checks out
+  against the map, with their own tests of 150 to 335 lines.  The solution sizes (182 to 336 lines, including a command line, validation and
+  the parallel code) again cover a narrow range, which backs up my earlier point that expressiveness distinguishes the languages less than I expected.  The
+  cheapest were Ruby, Python and Go and the dearest was Crystal, but Ruby's two completed runs differed by about 20% in tokens (16,362 and 13,677), so with one run per language
+  I would not read much into differences of that size.
+- **Caveats.**  This is one run per language, the sessions were not fully isolated from the rest of the repository (see above), and the JIT languages
+  (Java, Scala, C#, Dart) were timed over only ten runs, so they may be slightly disadvantaged against the compiled ones.
 
 # Final Comment
 Any benchmark is inherently flawed.  They provide indications rather than
