@@ -17,19 +17,19 @@ groups = {"native": ("Compiled to native code", BLUE, "circle"),
           "interp": ("Interpreter", AQUA, "triangle")}
 # name, ms, lines, group, label dx, dy, anchor
 pts = [
- ("Crystal",   0.02, 197, "native", -14,   5, "end"),
- ("Rust",      0.02, 320, "native",  14,   5, "start"),
- ("Go",        0.03, 204, "native",   0, -16, "middle"),
- ("C++",       0.04, 187, "native",  14,   5, "start"),
- ("Dart",      0.06, 206, "native",  14,   5, "start"),
- ("Java",      0.09, 339, "vm",      14,   5, "start"),
- ("Ruby",      0.11, 131, "interp",  14,   5, "start"),
- ("C#",        0.14, 200, "vm",      14,   5, "start"),
- ("Typescript",0.24, 172, "vm",      14,   5, "start"),
- ("Haskell",   0.48, 173, "native",   0, -16, "middle"),
- ("Elixir",    0.62, 174, "vm",       0,  24, "middle"),
- ("Scala",     0.69, 138, "vm",      14,   5, "start"),
- ("Python",    1.12, 173, "interp",   0, -16, "middle"),
+ ("Crystal",   0.0144, 197, "native",   0,  24, "middle"),
+ ("Rust",      0.0173, 320, "native",  14,   5, "start"),
+ ("Go",        0.0148, 204, "native",   0, -16, "middle"),
+ ("C++",       0.0194, 187, "native",  14,   5, "start"),
+ ("Dart",      0.0230, 206, "native",  14,   5, "start"),
+ ("Java",      0.0461, 339, "vm",      14,   5, "start"),
+ ("Ruby",      0.1005, 131, "vm",      14,   5, "start"),
+ ("C#",        0.0751, 200, "vm",      14,   5, "start"),
+ ("Typescript",0.0580, 172, "vm",      14,   5, "start"),
+ ("Haskell",   0.2264, 173, "native",   0, -16, "middle"),
+ ("Elixir",    0.5240, 174, "vm",       0,  24, "middle"),
+ ("Scala",     0.0802, 138, "vm",     -14,   5, "end"),
+ ("Python",    1.2262, 173, "interp",   0, -16, "middle"),
 ]
 s = []; a = s.append
 a(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif">')
@@ -65,7 +65,7 @@ for name, ms, loc, g, dx, dy, anc in pts:
     a(f'<g><title>{name}: {ms} ms, {loc} lines</title>{marker(shape, col, round(cx,1), round(cy,1))}</g>')
     a(f'<text x="{cx+dx:.1f}" y="{cy+dy:.1f}" font-size="14" text-anchor="{anc}" fill="{INK}">{name}</text>')
 fn = ["Intel Core Ultra 7 256V, Ubuntu 26.04, December 2026. Lines of code are counted with tokei (code lines only); the JSON loader, tests and build files are excluded.",
-      "Times are each program's own median of 10 runs, printed to two decimals, so differences of a few hundredths of a millisecond are not meaningful.",
+      "Times are the median of three invocations, each its own median of 1000 runs; differences of a few thousandths of a millisecond are not meaningful.",
       "Dart was compiled ahead of time and Ruby ran with YJIT. Elixir races 8 search tasks on all cores by default; no other program added concurrency."]
 for k, t in enumerate(fn):
     a(f'<text x="{L}" y="{B+84+k*18}" font-size="12" fill="{INK2}">{t}</text>')

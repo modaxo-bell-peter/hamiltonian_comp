@@ -1,0 +1,20 @@
+Claude solutions: timing with 1000 runs per invocation
+Each program was copied to a scratch directory, with its run count raised from 10 to 1000 and its output
+widened from two to four decimals (nothing else changed), then built and run with ./run.sh three times.
+Each value is the program's own median of 1000 runs of the route finder, in milliseconds.
+Date: 2026-12-28; Intel Core Ultra 7 256V; programs run one at a time.
+
+language      invocation 1   invocation 2   invocation 3   median of 3
+Crystal             0.0144         0.0154         0.0126        0.0144
+Go                  0.0145         0.0148         0.0153        0.0148
+Rust                0.0233         0.0165         0.0173        0.0173
+C++                 0.0147         0.0200         0.0194        0.0194
+Dart                0.0230         0.0230         0.0346        0.0230
+Java                0.0461         0.0260         0.0562        0.0461
+Typescript          0.0614         0.0580         0.0578        0.0580
+C#                  0.0736         0.0751         0.0789        0.0751
+Scala               0.0802         0.0812         0.0720        0.0802
+Ruby                0.1002         0.1005         0.1013        0.1005
+Haskell             0.2261         0.2275         0.2264        0.2264
+Elixir              0.5240         0.5445         0.5220        0.5240
+Python              1.2550         1.2262         1.1684        1.2262

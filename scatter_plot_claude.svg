@@ -42,33 +42,33 @@
 <line x1="84" y1="112" x2="84" y2="500" stroke="#b8b8b8" stroke-width="1"/>
 <text x="507" y="546" font-size="14" text-anchor="middle" fill="#191919">Median time to find the route (milliseconds, log scale)</text>
 <text transform="translate(26 306) rotate(-90)" font-size="14" text-anchor="middle" fill="#191919">Lines of code (excluding comments and blanks)</text>
-<g><title>Crystal: 0.02 ms, 197 lines</title><circle cx="194.7" cy="349.5" r="6" fill="#257de0"/></g>
-<text x="180.7" y="354.5" font-size="14" text-anchor="end" fill="#191919">Crystal</text>
-<g><title>Rust: 0.02 ms, 320 lines</title><circle cx="194.7" cy="158.6" r="6" fill="#257de0"/></g>
-<text x="208.7" y="163.6" font-size="14" text-anchor="start" fill="#191919">Rust</text>
-<g><title>Go: 0.03 ms, 204 lines</title><circle cx="259.4" cy="338.6" r="6" fill="#257de0"/></g>
-<text x="259.4" y="322.6" font-size="14" text-anchor="middle" fill="#191919">Go</text>
-<g><title>C++: 0.04 ms, 187 lines</title><circle cx="305.4" cy="365.0" r="6" fill="#257de0"/></g>
-<text x="319.4" y="370.0" font-size="14" text-anchor="start" fill="#191919">C++</text>
-<g><title>Dart: 0.06 ms, 206 lines</title><circle cx="370.1" cy="335.5" r="6" fill="#257de0"/></g>
-<text x="384.1" y="340.5" font-size="14" text-anchor="start" fill="#191919">Dart</text>
-<g><title>Java: 0.09 ms, 339 lines</title><rect x="429.3" y="123.6" width="11" height="11" rx="1.5" fill="#f47230"/></g>
-<text x="448.8" y="134.1" font-size="14" text-anchor="start" fill="#191919">Java</text>
-<g><title>Ruby: 0.11 ms, 131 lines</title><path d="M466.9 444.9 L473.9 456.9 L459.9 456.9 Z" fill="#00b894" stroke="#00b894" stroke-linejoin="round" stroke-width="1"/></g>
-<text x="480.9" y="456.9" font-size="14" text-anchor="start" fill="#191919">Ruby</text>
-<g><title>C#: 0.14 ms, 200 lines</title><rect x="499.9" y="339.3" width="11" height="11" rx="1.5" fill="#f47230"/></g>
-<text x="519.4" y="349.8" font-size="14" text-anchor="start" fill="#191919">C#</text>
-<g><title>Typescript: 0.24 ms, 172 lines</title><rect x="586.0" y="382.8" width="11" height="11" rx="1.5" fill="#f47230"/></g>
-<text x="605.5" y="393.3" font-size="14" text-anchor="start" fill="#191919">Typescript</text>
-<g><title>Haskell: 0.48 ms, 173 lines</title><circle cx="702.1" cy="386.7" r="6" fill="#257de0"/></g>
-<text x="702.1" y="370.7" font-size="14" text-anchor="middle" fill="#191919">Haskell</text>
-<g><title>Elixir: 0.62 ms, 174 lines</title><rect x="737.5" y="379.7" width="11" height="11" rx="1.5" fill="#f47230"/></g>
-<text x="743.0" y="409.2" font-size="14" text-anchor="middle" fill="#191919">Elixir</text>
-<g><title>Scala: 0.69 ms, 138 lines</title><rect x="754.6" y="435.5" width="11" height="11" rx="1.5" fill="#f47230"/></g>
-<text x="774.1" y="446.0" font-size="14" text-anchor="start" fill="#191919">Scala</text>
-<g><title>Python: 1.12 ms, 173 lines</title><path d="M837.4 379.7 L844.4 391.7 L830.4 391.7 Z" fill="#00b894" stroke="#00b894" stroke-linejoin="round" stroke-width="1"/></g>
-<text x="837.4" y="370.7" font-size="14" text-anchor="middle" fill="#191919">Python</text>
+<g><title>Crystal: 0.0144 ms, 197 lines</title><circle cx="142.2" cy="349.5" r="6" fill="#257de0"/></g>
+<text x="142.2" y="373.5" font-size="14" text-anchor="middle" fill="#191919">Crystal</text>
+<g><title>Rust: 0.0173 ms, 320 lines</title><circle cx="171.5" cy="158.6" r="6" fill="#257de0"/></g>
+<text x="185.5" y="163.6" font-size="14" text-anchor="start" fill="#191919">Rust</text>
+<g><title>Go: 0.0148 ms, 204 lines</title><circle cx="146.6" cy="338.6" r="6" fill="#257de0"/></g>
+<text x="146.6" y="322.6" font-size="14" text-anchor="middle" fill="#191919">Go</text>
+<g><title>C++: 0.0194 ms, 187 lines</title><circle cx="189.8" cy="365.0" r="6" fill="#257de0"/></g>
+<text x="203.8" y="370.0" font-size="14" text-anchor="start" fill="#191919">C++</text>
+<g><title>Dart: 0.023 ms, 206 lines</title><circle cx="217.0" cy="335.5" r="6" fill="#257de0"/></g>
+<text x="231.0" y="340.5" font-size="14" text-anchor="start" fill="#191919">Dart</text>
+<g><title>Java: 0.0461 ms, 339 lines</title><rect x="322.5" y="123.6" width="11" height="11" rx="1.5" fill="#f47230"/></g>
+<text x="342.0" y="134.1" font-size="14" text-anchor="start" fill="#191919">Java</text>
+<g><title>Ruby: 0.1005 ms, 131 lines</title><rect x="447.0" y="446.4" width="11" height="11" rx="1.5" fill="#f47230"/></g>
+<text x="466.5" y="456.9" font-size="14" text-anchor="start" fill="#191919">Ruby</text>
+<g><title>C#: 0.0751 ms, 200 lines</title><rect x="400.4" y="339.3" width="11" height="11" rx="1.5" fill="#f47230"/></g>
+<text x="419.9" y="349.8" font-size="14" text-anchor="start" fill="#191919">C#</text>
+<g><title>Typescript: 0.058 ms, 172 lines</title><rect x="359.2" y="382.8" width="11" height="11" rx="1.5" fill="#f47230"/></g>
+<text x="378.7" y="393.3" font-size="14" text-anchor="start" fill="#191919">Typescript</text>
+<g><title>Haskell: 0.2264 ms, 173 lines</title><circle cx="582.1" cy="386.7" r="6" fill="#257de0"/></g>
+<text x="582.1" y="370.7" font-size="14" text-anchor="middle" fill="#191919">Haskell</text>
+<g><title>Elixir: 0.524 ms, 174 lines</title><rect x="710.6" y="379.7" width="11" height="11" rx="1.5" fill="#f47230"/></g>
+<text x="716.1" y="409.2" font-size="14" text-anchor="middle" fill="#191919">Elixir</text>
+<g><title>Scala: 0.0802 ms, 138 lines</title><rect x="410.9" y="435.5" width="11" height="11" rx="1.5" fill="#f47230"/></g>
+<text x="402.4" y="446.0" font-size="14" text-anchor="end" fill="#191919">Scala</text>
+<g><title>Python: 1.2262 ms, 173 lines</title><path d="M851.9 379.7 L858.9 391.7 L844.9 391.7 Z" fill="#00b894" stroke="#00b894" stroke-linejoin="round" stroke-width="1"/></g>
+<text x="851.9" y="370.7" font-size="14" text-anchor="middle" fill="#191919">Python</text>
 <text x="84" y="584" font-size="12" fill="#666666">Intel Core Ultra 7 256V, Ubuntu 26.04, December 2026. Lines of code are counted with tokei (code lines only); the JSON loader, tests and build files are excluded.</text>
-<text x="84" y="602" font-size="12" fill="#666666">Times are each program's own median of 10 runs, printed to two decimals, so differences of a few hundredths of a millisecond are not meaningful.</text>
+<text x="84" y="602" font-size="12" fill="#666666">Times are the median of three invocations, each its own median of 1000 runs; differences of a few thousandths of a millisecond are not meaningful.</text>
 <text x="84" y="620" font-size="12" fill="#666666">Dart was compiled ahead of time and Ruby ran with YJIT. Elixir races 8 search tasks on all cores by default; no other program added concurrency.</text>
 </svg>

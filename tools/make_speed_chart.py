@@ -6,9 +6,9 @@ the Claude table in the README."""
 import math, sys
 out = sys.argv[1]
 # language: (hand-written ms, Claude ms); listed fastest hand-written first, as in the README
-D = [("C++", 2.5, 0.04), ("Dart", 9.1, 0.06), ("C#", 12.6, 0.14), ("Crystal", 13.1, 0.02), ("Scala", 13.4, 0.69),
-     ("Typescript", 13.6, 0.24), ("Java", 28, 0.09), ("Rust", 32.5, 0.02), ("Go", 32.6, 0.03), ("Elixir", 37.8, 0.62),
-     ("Haskell", 38, 0.48), ("Ruby", 62.0, 0.11), ("Python", 74.9, 1.12)]
+D = [("C++", 2.5, 0.0194), ("Dart", 9.1, 0.0230), ("C#", 12.6, 0.0751), ("Crystal", 13.1, 0.0144), ("Scala", 13.4, 0.0802),
+     ("Typescript", 13.6, 0.0580), ("Java", 28, 0.0461), ("Rust", 32.5, 0.0173), ("Go", 32.6, 0.0148), ("Ruby", 36.1, 0.1005),
+     ("Elixir", 37.8, 0.5240), ("Haskell", 38, 0.2264), ("Python", 74.9, 1.2262)]
 BLUE, ORANGE = "#1c68c8", "#f47230"
 INK, INK2, GRID, AXIS = "#191919", "#666666", "#e6e6e6", "#b8b8b8"
 W, L, R, T = 960, 120, 840, 118
@@ -17,7 +17,7 @@ XMIN, XMAX = 0.01, 100
 H = T + RH * len(D) + 130
 def X(v): return L + (math.log10(v) - math.log10(XMIN)) / (math.log10(XMAX) - math.log10(XMIN)) * (R - L)
 def fmt(v, claude):
-    if claude: return f"{v:.2f}"                               # Claude's times are printed to two decimals
+    if claude: return f"{v:.3f}"                               # Claude's times: 1000-run medians, shown to three decimals
     return f"{v:.1f}" if v != round(v) else f"{v:.0f}"
 s = []; a = s.append
 a(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif">')
@@ -49,8 +49,8 @@ for i, (name, hand, claude) in enumerate(D):
         a(f'<rect x="{L+1}" y="{yy:.1f}" width="{x1-L-1:.1f}" height="{BH}" rx="2" fill="{col}"><title>{name}, {who}: {v} ms</title></rect>')
         a(f'<text x="{x1+6:.1f}" y="{yy+BH-1.5:.1f}" font-size="12" fill="{INK}">{fmt(v, k == 1)}</text>')
 fn = ["Hand-written: the 32 eastern states with the map in the code, a simple depth-first search, timed as described in the Execution section.",
-      "Claude: all 49 regions read from a file, a guided search; each program's own median of 10 runs, printed to two decimals, so the smallest times are approximate.",
-      "Java is the pure Java version. Intel Core Ultra 7 256V, December 2026. The gap mixes the effect of the algorithm with the different problem size."]
+      "Claude: all 49 regions read from a file, a guided search; the median of 1000 runs, so the smallest times are approximate.",
+      "Java is the pure Java version; Ruby ran with YJIT. Intel Core Ultra 7 256V, December 2026. The gap mixes algorithm and problem size."]
 for k, t in enumerate(fn):
     a(f'<text x="{L-36}" y="{bottom+72+k*18}" font-size="12" fill="{INK2}">{t}</text>')
 a('</svg>')
