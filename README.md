@@ -104,7 +104,7 @@ idle JetBrains Toolbox.  These are the versions used, with the date each was rel
 | Go                        | 1.26.1  | 2026-03-06 |
 | Haskell (GHC)             | 9.12.5  | 2026-12-08 |
 | Java (OpenJDK)            | 26.0.2  | 2026-07-21 |
-| Node.js (runs TypeScript) | 23.11.0 | 2025-04-01 |
+| Node.js (runs TypeScript) | 26.15.1 | 2026-12-17 |
 | Python                    | 3.14.4  | 2026-04-07 |
 | Ruby                      | 4.1.0   | 2026-12-25 |
 | Rust                      | 1.101.0 | 2026-12-24 |
@@ -150,7 +150,7 @@ tokei, for the December 2026 run.  The same data as a table, fastest first:
 | C#              |       12.6 |           130 |       |
 | Crystal         |       13.1 |           101 |       |
 | Scala           |       13.4 |            90 |       |
-| TypeScript      |       13.6 |           115 |       |
+| TypeScript      |       14.5 |           115 |Node 26.15.1; mean of nine invocations of five runs each.  Node 23.11.0 gave the same within noise |
 | Java (pure)     |         28 |           123 |       |
 | Rust            |       32.5 |           122 |       |
 | Go              |       32.6 |           113 |       |
@@ -166,7 +166,7 @@ significant between Python, TypeScript, Ruby, Crystal, Elixir and Go.
 Overall execution speed falls into four clusters:
 
 - C++ way out ahead at around 2.5 ms
-- A fast group between 9 and 14 ms: Dart, C#, Crystal, Scala and TypeScript
+- A fast group between 9 and 15 ms: Dart, C#, Crystal, Scala and TypeScript
 - A middle group between 28 and 43 ms: pure Java, Rust, Go, Ruby, Elixir, Haskell and Java (Spring)
 - Python right at the back, at 75 ms
 
@@ -226,7 +226,7 @@ Here is the equivalent scatter plot for Claude's programs:
 | Ruby       |        10,904 |     0.22 |                     131 |                 95 |       0.101 |
 | Rust       |        16,492 |     0.33 |                     320 |                122 |       0.017 |
 | Scala      |        15,251 |     0.30 |                     138 |                 90 |       0.080 |
-| TypeScript |        13,696 |     0.27 |                     172 |                115 |       0.058 |
+| TypeScript |        13,696 |     0.27 |                     172 |                115 |       0.060 |
 
 Explanation of the columns:
 - **Output tokens** and **cost** are what the session generated and what it cost, taken from the transcript.  Cost includes

@@ -38,7 +38,7 @@
 <circle cx="132.3" cy="176.0" r="6" fill="#257de0" stroke="#fff" stroke-width="2"/>
 <rect x="406.2" y="370.3" width="11" height="11" rx="1.5" fill="#f47230" stroke="#fff" stroke-width="2"/>
 <rect x="476.5" y="339.3" width="11" height="11" rx="1.5" fill="#f47230" stroke="#fff" stroke-width="2"/>
-<rect x="493.0" y="368.4" width="11" height="11" rx="1.5" fill="#f47230" stroke="#fff" stroke-width="2"/>
+<rect x="506.9" y="368.4" width="11" height="11" rx="1.5" fill="#f47230" stroke="#fff" stroke-width="2"/>
 <circle cx="490.4" cy="401.1" r="6" fill="#257de0" stroke="#fff" stroke-width="2"/>
 <rect x="489.8" y="416.9" width="11" height="11" rx="1.5" fill="#f47230" stroke="#fff" stroke-width="2"/>
 <rect x="649.2" y="352.9" width="11" height="11" rx="1.5" fill="#f47230" stroke="#fff" stroke-width="2"/>
@@ -52,7 +52,7 @@
 <text x="146.3" y="181.0" font-size="14" text-anchor="start" fill="#191919">C++</text>
 <text x="426.7" y="380.8" font-size="14" text-anchor="start" fill="#191919">Dart</text>
 <text x="497.0" y="349.8" font-size="14" text-anchor="start" fill="#191919">C#</text>
-<text x="513.5" y="378.9" font-size="14" text-anchor="start" fill="#191919">TypeScript</text>
+<text x="527.4" y="378.9" font-size="14" text-anchor="start" fill="#191919">TypeScript</text>
 <text x="505.4" y="406.1" font-size="14" text-anchor="start" fill="#191919">Crystal</text>
 <text x="510.3" y="427.4" font-size="14" text-anchor="start" fill="#191919">Scala</text>
 <text x="654.7" y="342.4" font-size="14" text-anchor="middle" fill="#191919">Java (pure)</text>
