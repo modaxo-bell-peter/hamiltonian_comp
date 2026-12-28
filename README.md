@@ -173,7 +173,7 @@ Overall execution speed falls into four clusters:
 I was not surprised by the speeds of C++ or Python. It was what I was expecting. I was
 surprised at the speeds of the second group, particularly when compared to Rust and Go.
 
-I investigated Rust and Go. The search makes 253,112 recursive calls, and nearly all the time goes on
+I investigated Rust and Go (the variants are in [`experiments/`](experiments/)). The search makes 253,112 recursive calls, and nearly all the time goes on
 handling the state names as strings: hashing them in Go, and hashing and scanning them in Rust. In scratch
 copies I replaced the strings with integer ids and a flat array of booleans, keeping the same algorithm
 and the same search order. Go dropped from about 32ms to about 1ms, and Rust from about 35ms to about
