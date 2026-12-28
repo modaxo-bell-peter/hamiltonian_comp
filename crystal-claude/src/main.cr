@@ -1,6 +1,8 @@
 require "./cli"
 
-# The binary is built into bin/, one level below the map file.
-default_file = Path[Process.executable_path || PROGRAM_NAME].parent.parent.join("states.json").to_s
+# The binary lives in bin/, one level below the states file.
+data = Process.executable_path.try do |exe|
+  File.join(File.dirname(exe), "..", CLI::DEFAULT_DATA)
+end
 
-exit CLI.run(ARGV, default_file, out: STDOUT, err: STDERR)
+exit CLI.run(ARGV, STDOUT, STDERR, data || CLI::DEFAULT_DATA)

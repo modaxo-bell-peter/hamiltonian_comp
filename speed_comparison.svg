@@ -44,8 +44,8 @@
 <text x="108" y="263.0" font-size="14" text-anchor="end" fill="#191919">Crystal</text>
 <rect x="121" y="245.0" width="560.1" height="12" rx="2" fill="#1c68c8"><title>Crystal, hand-written: 13.1 ms</title></rect>
 <text x="687.1" y="255.5" font-size="12" fill="#191919">13.1</text>
-<rect x="121" y="259.0" width="27.5" height="12" rx="2" fill="#f47230"><title>Crystal, Claude: 0.0144 ms</title></rect>
-<text x="154.5" y="269.5" font-size="12" fill="#191919">0.014</text>
+<rect x="121" y="259.0" width="58.1" height="12" rx="2" fill="#f47230"><title>Crystal, Claude: 0.0213 ms</title></rect>
+<text x="185.1" y="269.5" font-size="12" fill="#191919">0.021</text>
 <text x="108" y="303.0" font-size="14" text-anchor="end" fill="#191919">Scala</text>
 <rect x="121" y="285.0" width="561.9" height="12" rx="2" fill="#1c68c8"><title>Scala, hand-written: 13.4 ms</title></rect>
 <text x="688.9" y="295.5" font-size="12" fill="#191919">13.4</text>

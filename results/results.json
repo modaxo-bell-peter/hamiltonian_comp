@@ -114,73 +114,70 @@
   },
   "crystal-claude": {
     "tokens": {
-      "input": 24,
-      "output": 19591,
-      "cache_write": 39635,
-      "cache_read": 499047,
-      "cost_usd": 0.4044027000000001,
-      "turns": 12,
-      "minutes": 2.7,
-      "touched_other_dirs": []
+      "input": 22,
+      "output": 14596,
+      "cache_write": 46037,
+      "cache_read": 476232,
+      "cost_usd": 0.37777520000000003,
+      "turns": 11,
+      "minutes": 2.8,
+      "touched_other_dirs": [
+        "ls -la . .. ../problem"
+      ]
     },
     "loc": {
-      "solution": 197,
-      "loader": 66,
-      "tests": 202,
+      "solution": 130,
+      "loader": 45,
+      "tests": 195,
       "files": [
-        [
-          "src/main.cr",
-          "solution",
-          3
-        ],
         [
           "spec/spec_helper.cr",
           "tests",
-          22
+          31
         ],
         [
-          "src/wide_set.cr",
+          "src/main.cr",
+          "solution",
+          5
+        ],
+        [
+          "src/cli.cr",
           "solution",
           48
         ],
         [
           "spec/cli_spec.cr",
           "tests",
-          60
+          39
         ],
         [
           "spec/loader_spec.cr",
           "tests",
-          40
-        ],
-        [
-          "src/finder.cr",
-          "solution",
-          85
-        ],
-        [
-          "src/cli.cr",
-          "solution",
-          61
+          33
         ],
         [
           "src/loader.cr",
           "loader",
-          66
+          45
+        ],
+        [
+          "src/finder.cr",
+          "solution",
+          77
         ],
         [
           "spec/finder_spec.cr",
           "tests",
-          80
+          92
         ]
       ]
     },
-    "ms": {
-      "ms": 0.02,
+    "ms_1000_runs": {
+      "ms": 0.0213,
       "runs": [
-        0.02,
-        0.01,
-        0.04
+        0.0263,
+        0.0213,
+        0.0208
       ]
     }
   },

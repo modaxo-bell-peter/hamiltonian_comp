@@ -17,7 +17,7 @@ groups = {"native": ("Compiled to native code", BLUE, "circle"),
           "interp": ("Interpreter", AQUA, "triangle")}
 # name, ms, lines, group, label dx, dy, anchor
 pts = [
- ("Crystal",   0.0144, 197, "native",   0,  24, "middle"),
+ ("Crystal",   0.0213, 130, "native",  14,   5, "start"),
  ("Rust",      0.0173, 320, "native",  14,   5, "start"),
  ("Go",        0.0148, 204, "native",   0, -16, "middle"),
  ("C++",       0.0194, 187, "native",  14,   5, "start"),

@@ -195,7 +195,7 @@ This is a different problem from the one measured above: the route must visit al
 not just the 32 eastern ones.  I did not state whether the application should exploit multi-threading
 but left that to Claude to decide.
 
-Nearly every session reached the same approach without being told.  Nine of the thirteen (C++, Dart, Go,
+Nearly every session reached the same approach without being told.  Ten of the thirteen (C++, Crystal, Dart, Go,
 Haskell, Java, Python, Ruby, Scala and TypeScript) name Warnsdorff's rule in their code or comments.
 This rule, which I was not aware of, says to always try next the neighbour with the fewest unvisited
 neighbours. All thirteen mention dead-end or reachability checks.
@@ -216,7 +216,7 @@ Here is the equivalent scatter plot for Claude's programs:
 |------------|--------------:|---------:|------------------------:|-------------------:|------------:|
 | C++        |        18,525 |     0.37 |                     187 |                217 |       0.019 |
 | C#         |        17,246 |     0.34 |                     200 |                130 |       0.075 |
-| Crystal    |        19,591 |     0.40 |                     197 |                101 |       0.014 |
+| Crystal    |        14,596 |     0.38 |                     130 |                101 |       0.021 |
 | Dart       |        16,355 |     0.32 |                     206 |                114 |       0.023 |
 | Elixir     |        16,632 |     0.33 |                     174 |                 96 |       0.524 |
 | Go         |        12,683 |     0.27 |                     204 |                113 |       0.015 |
@@ -231,7 +231,7 @@ Here is the equivalent scatter plot for Claude's programs:
 Explanation of the columns:
 - **Output tokens** and **cost** are what the session generated and what it cost, taken from the transcript.  Cost includes
   reading the same context repeatedly, so the output tokens are the better measure of effort.  The thirteen sessions
-  together produced 204,262 output tokens, cost $4.08 and took 24 minutes.
+  together produced 199,267 output tokens, cost $4.06 and took 24 minutes.
 - **Claude's solution lines** are the lines of code (counted with tokei, as above) in the files that find the route and run the
   program.  They leave out the code that reads and validates the JSON, the tests and the build files.  **Hand-written lines** are
   the figures from the first results table (for Java, the pure Java version; Spring is 125).  They are not like for like: the hand-written
@@ -248,8 +248,8 @@ Explanation of the columns:
 Each language was generated once, so a different session might produce a different design and different costs.
 
 The results are much more in line with what I would expect:
-- The natively compiled languages (Crystal, Go, Rust, C++ and Dart) are the fastest, all between
-  0.014 and 0.023 ms. Worth saying that the differences between them are within the measurement
+- The natively compiled languages (Go, Rust, C++, Crystal and Dart) are the fastest, all between
+  0.015 and 0.023 ms. Worth saying that the differences between them are within the measurement
   tolerances (a single program's invocations varied by up to 50%).  Basically, they are all fast.
 - VM/JIT languages form a second group at 0.05 to 0.10 ms (Java, TypeScript, C#, Scala and Ruby), although the
   spread is larger than for the first: Java's three invocations ranged from 0.026 to 0.056 ms.
@@ -261,15 +261,18 @@ The results are much more in line with what I would expect:
   there are scheduler threads (8 here), each with a different seed, and takes the first answer.
   That may account for part of its 0.52 ms.
 
-The two standout languages in terms of lines of code are Ruby and Scala. Comparing the Ruby code to the Go
+The three standout languages in terms of lines of code are Crystal, Ruby and Scala (130, 131 and 138 lines). Comparing the Ruby code to the Go
 code, the Ruby code is if anything slightly more complex (it uses memoisation to avoid searching
 the same path again). So the shorter code is a genuine advantage of the language.
 
-In terms of token cost, Ruby and Python are the cheapest. Crystal is the most expensive. Part of the extra
-cost came from a missing system library (libpcre2) that caused a linker error and took several extra turns to
-diagnose, so I wouldn't read much into it about training data. I found it interesting that Java and C++ were close
-behind Crystal in cost. Each language was run once, so differences of a couple of thousand tokens are noise; only
-Ruby and Python, at about 10,500, clearly stand apart.
+In terms of token cost, Ruby and Python are the cheapest. Java is the most expensive, with C++ close behind.
+Each language was run once, so differences of a couple of thousand tokens are noise; only Ruby and Python, at
+about 10,500, clearly stand apart.
+
+One session needed a rerun. Crystal's first attempt hit a missing system library on my machine (libpcre2-dev),
+which caused a linker error and took several extra turns to diagnose, and used 19,591 output tokens. I installed
+the library and ran Crystal again, and the Crystal figures here are from the second run: 14,596 tokens, and a
+different, shorter solution. I did not rerun any other language.
 
 ## What of the elegance of the code
 

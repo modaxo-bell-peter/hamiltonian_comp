@@ -1,6 +1,0 @@
-name: route
-version: 1.0.0
-crystal: ">= 1.19.0"
-targets:
-  route:
-    main: src/main.cr

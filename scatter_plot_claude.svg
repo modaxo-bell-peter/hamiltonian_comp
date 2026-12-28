@@ -42,8 +42,8 @@
 <line x1="84" y1="112" x2="84" y2="500" stroke="#b8b8b8" stroke-width="1"/>
 <text x="507" y="546" font-size="14" text-anchor="middle" fill="#191919">Median time to find the route (milliseconds, log scale)</text>
 <text transform="translate(26 306) rotate(-90)" font-size="14" text-anchor="middle" fill="#191919">Lines of code (excluding comments and blanks)</text>
-<g><title>Crystal: 0.0144 ms, 197 lines</title><circle cx="142.2" cy="349.5" r="6" fill="#257de0"/></g>
-<text x="142.2" y="373.5" font-size="14" text-anchor="middle" fill="#191919">Crystal</text>
+<g><title>Crystal: 0.0213 ms, 130 lines</title><circle cx="204.7" cy="453.4" r="6" fill="#257de0"/></g>
+<text x="218.7" y="458.4" font-size="14" text-anchor="start" fill="#191919">Crystal</text>
 <g><title>Rust: 0.0173 ms, 320 lines</title><circle cx="171.5" cy="158.6" r="6" fill="#257de0"/></g>
 <text x="185.5" y="163.6" font-size="14" text-anchor="start" fill="#191919">Rust</text>
 <g><title>Go: 0.0148 ms, 204 lines</title><circle cx="146.6" cy="338.6" r="6" fill="#257de0"/></g>

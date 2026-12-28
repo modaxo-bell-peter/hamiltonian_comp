@@ -9,6 +9,7 @@ Crystal             0.0144         0.0154         0.0126        0.0144
 Go                  0.0145         0.0148         0.0153        0.0148
 Rust                0.0233         0.0165         0.0173        0.0173
 C++                 0.0147         0.0200         0.0194        0.0194
+Crystal             0.0263         0.0213         0.0208        0.0213
 Dart                0.0230         0.0230         0.0346        0.0230
 Java                0.0461         0.0260         0.0562        0.0461
 TypeScript          0.0602         0.0598         0.0606        0.0602
@@ -21,3 +22,6 @@ Python              1.2550         1.2262         1.1684        1.2262
 
 TypeScript was re-timed with Node 26.15.1 (the other rows used Node 23.11.0, or the toolchains listed in the
 README). Node 23.11.0 gave 0.0597 ms (0.0560 to 0.0774) in the same session, so the version made no difference.
+
+Crystal was re-run after its first session hit a missing system library (libpcre2-dev); this row times the second
+session's solution (130 lines, against 197 for the first). The first solution measured 0.0144 ms.

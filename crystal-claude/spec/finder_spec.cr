@@ -1,97 +1,113 @@
 require "./spec_helper"
 
-# Exhaustive search with no pruning, as an independent referee.
-private def brute_force?(map : Loader::Graph, here : Int32, seen : Set(Int32)) : Bool
-  return true if seen.size == map.size
-  map.neighbours[here].any? do |to|
-    next false unless seen.add?(to)
-    found = brute_force?(map, to, seen)
-    seen.delete(to)
-    found
-  end
-end
-
-# A w by h grid, which always has a route from a corner.
-private def grid(w : Int32, h : Int32) : Loader::Graph
-  borders = Hash(String, Array(String)).new
-  h.times do |y|
-    w.times do |x|
-      near = [{x - 1, y}, {x + 1, y}, {x, y - 1}, {x, y + 1}]
-      borders["#{x}.#{y}"] = near.select { |(i, j)| 0 <= i < w && 0 <= j < h }.map { |(i, j)| "#{i}.#{j}" }
-    end
-  end
-  Loader::Graph.new(borders)
-end
-
 describe Finder do
-  map = Loader.load(MAP)
+  usa = Loader.load(DATA_FILE)
 
-  it "solves the task" do
-    assert_route(map, "wdc", Finder.find(map, "wdc"))
+  it "finds a route through the whole map from the District of Columbia" do
+    usa.size.should eq 49
+    assert_route(Finder.find(usa, "wdc"), usa, "wdc")
   end
 
-  it "gives a valid answer from every start region" do
-    map.codes.each do |start|
-      if route = Finder.find(map, start)
-        assert_route(map, start, route)
+  it "gives a correct answer from every start region" do
+    # Maine has a single border, so it must be an end of any route. These
+    # starts have none.
+    impossible = %w[ct ga ma nh ny ri vt]
+
+    usa.each_key do |start|
+      route = Finder.find(usa, start)
+      if impossible.includes?(start)
+        route.should be_nil
+      else
+        assert_route(route, usa, start)
       end
     end
   end
 
-  it "has to finish in Maine, which has a single neighbour" do
-    Finder.find(map, "wdc").not_nil!.last.should eq("me")
+  it "handles a different list of regions" do
+    west = %w[wa or ca id nv ut az]
+    assert_route(Finder.find(usa, "wa", west), usa, "wa", west)
   end
 
-  it "solves a different list of regions" do
-    new_england = map.restrict(["ny", "vt", "nh", "me", "ma", "ri", "ct"])
-    assert_route(new_england, "ny", Finder.find(new_england, "ny"))
+  it "ignores borders leading outside the list" do
+    # Without md, the only way out of wdc is va.
+    Finder.find(usa, "wdc", %w[wdc va wv md]).should_not be_nil
+    Finder.find(usa, "wdc", %w[wdc va wv]).should eq %w[wdc va wv]
+  end
+
+  it "reports no route for a disconnected list" do
+    Finder.find(usa, "wdc", %w[wdc md me]).should be_nil
+  end
+
+  it "reports no route when there are two dead ends" do
+    Finder.find(graph("a-b", "a-c", "a-d"), "a").should be_nil
   end
 
   it "handles a single region" do
-    Finder.find(Loader::Graph.new({"a" => [] of String}), "a").should eq(["a"])
+    Finder.find(usa, "me", %w[me]).should eq %w[me]
   end
 
-  it "says when there is no route" do
-    Finder.find(graph("a-b", extra: ["c"]), "a").should be_nil # disconnected
-    Finder.find(graph("a-b", "a-c", "a-d"), "a").should be_nil # star
-    Finder.find(graph("a-b", "b-c"), "b").should be_nil        # start in the middle
-    Finder.find(map.restrict(["wdc", "md", "me"]), "wdc").should be_nil
+  it "ignores repeated regions in the list" do
+    Finder.find(usa, "me", %w[me nh me]).should eq %w[me nh]
   end
 
-  it "rejects an unknown start region" do
-    expect_raises(Loader::Error, "unknown region 'zz'") { Finder.find(map, "zz") }
+  it "rejects an unknown region or a start outside the list" do
+    expect_raises(ArgumentError, "unknown region: zz") { Finder.find(usa, "wdc", %w[wdc zz]) }
+    expect_raises(ArgumentError, "start wdc") { Finder.find(usa, "wdc", %w[md va]) }
+    expect_raises(ArgumentError, "start zz") { Finder.find(usa, "zz") }
+  end
+
+  it "is not limited to 64 or 128 regions" do
+    line = Array.new(1000, &.to_s)
+    borders = graph(alone: line)
+    line.each_cons_pair do |a, b|
+      borders[a] << b
+      borders[b] << a
+    end
+    Finder.find(borders, "0").should eq line
   end
 
   it "agrees with exhaustive search on random graphs" do
     random = Random.new(1234)
+    outcomes = {true => 0, false => 0}
+
     3000.times do
-      names = (0...random.rand(1..9)).map(&.to_s)
-      density = random.rand(0.15..0.8)
-      borders = names.to_h { |v| {v, [] of String} }
-      names.each_combination(2) do |(a, b)|
+      codes = Array.new(random.rand(1..9), &.to_s)
+      density = random.rand(0.15..0.7)
+      borders = graph(alone: codes)
+      codes.each_combination(2) do |(a, b)|
         next unless random.next_float < density
         borders[a] << b
         borders[b] << a
       end
+      regions = codes.sample(random.rand(1..codes.size), random)
+      start = regions.sample(random)
 
-      small = Loader::Graph.new(borders)
-      route = Finder.find(small, "0")
-      route.nil?.should eq(!brute_force?(small, 0, Set{0}))
-      assert_route(small, "0", route) if route
+      route = Finder.find(borders, start, regions)
+      expected = brute_force?(borders, start, regions.to_set)
+      (!route.nil?).should eq expected
+      assert_route(route, borders, start, regions) if expected
+      outcomes[expected] += 1
     end
+
+    # Guard against the generator only producing one kind of case.
+    outcomes.values.min.should be > 500
   end
 
-  # Sizes either side of each change of set representation.
-  [{8, 8}, {13, 5}, {16, 8}, {43, 3}, {20, 10}].each do |(w, h)|
-    it "handles a map of #{w * h} regions" do
-      large = grid(w, h)
-      assert_route(large, "0.0", Finder.find(large, "0.0"))
+  it "finishes quickly for random connected parts of the map" do
+    random = Random.new(99)
+    elapsed = Time.measure do
+      500.times do
+        regions = [usa.keys.sample(random)]
+        size = random.rand(2..usa.size)
+        while regions.size < size
+          regions |= [usa[regions.sample(random)].sample(random)]
+        end
+        start = regions.sample(random)
+        if route = Finder.find(usa, start, regions)
+          assert_route(route, usa, start, regions)
+        end
+      end
     end
-  end
-
-  it "finds that a large map has no route" do
-    cut = grid(20, 10)
-    keep = cut.codes.reject { |c| c.starts_with?("10.") }
-    Finder.find(cut.restrict(keep), "0.0").should be_nil
+    elapsed.should be < 30.seconds
   end
 end

@@ -1,123 +1,117 @@
-require "./loader"
-require "./wide_set"
-
 # Finds a Hamiltonian path: a route from a start region that visits every region
-# of the graph exactly once.
-#
-# The search is a depth-first backtracking over bit sets with three refinements:
-#
-# * a partial route is abandoned as soon as the unvisited regions can no longer
-#   be threaded in one pass (see `Search#chain?`);
-# * the neighbour with the fewest onward moves is tried first;
-# * positions (current region, unvisited set) known to fail are remembered.
+# of interest exactly once.
 module Finder
-  # Returns the route as region codes, or nil if there is none.
-  def self.find(graph : Loader::Graph, start : String) : Array(String)?
-    from = graph.index(start)
+  # Returns the route, or nil if none exists.
+  #
+  # `borders` must be symmetric. Borders leading outside `regions` are ignored.
+  # Raises ArgumentError if `start` or any of `regions` is not usable.
+  def self.find(borders : Hash(String, Array(String)), start : String,
+                regions : Enumerable(String) = borders.keys) : Array(String)?
+    codes = regions.to_a.uniq
+    index = {} of String => Int32
+    codes.each_with_index do |code, i|
+      raise ArgumentError.new("unknown region: #{code}") unless borders.has_key?(code)
+      index[code] = i
+    end
+    first = index[start]? ||
+            raise ArgumentError.new("start #{start} is not among the regions")
 
-    # Generics are specialised at compile time, so maps that fit in a machine
-    # integer pay nothing for the support of larger ones.
-    route =
-      if graph.size <= 64
-        Search(UInt64).new(graph).route(from)
-      elsif graph.size <= 128
-        Search(UInt128).new(graph).route(from)
-      else
-        Search(WideSet).new(graph).route(from)
-      end
-
-    route.try &.map { |i| graph.codes[i] }
+    graph = codes.map { |code| borders[code].compact_map { |other| index[other]? } }
+    Search.new(graph).run(first).try &.map { |i| codes[i] }
   end
 
-  # `S` is a set of region numbers: an unsigned integer or a `WideSet`.
-  private class Search(S)
-    # Bounds the memory used by the record of failed positions.
-    MEMO_LIMIT = 1_000_000
+  # Depth-first search over region indices. All working storage is allocated
+  # once, so the search itself does not allocate.
+  private class Search
+    def initialize(@graph : Array(Array(Int32)))
+      size = @graph.size
+      @visited = Array(Bool).new(size, false)
+      @path = Array(Int32).new(size)
+      # Number of unvisited neighbours of each region.
+      @free = Array(Int32).new(size) { |i| @graph[i].size }
 
-    @empty : S
-    @single : Array(S)
-    @adjacent : Array(S)
+      # Scratch space for `completable?`. A region has been seen by the current
+      # check if its discovery number is greater than `@base`, which saves
+      # clearing the array every time.
+      @discovered = Array(Int64).new(size, 0_i64)
+      @clock = 0_i64
+      @base = 0_i64
+      @leaves = 0
 
-    def initialize(graph : Loader::Graph)
-      size = graph.size
-      @empty = Bits.empty(S, size).as(S)
-      @single = Array(S).new(size) { |i| Bits.single(S, size, i) }
-      @adjacent = graph.neighbours.map { |list| list.reduce(@empty) { |set, i| set | @single[i] } }
-      @found = Array(Int32).new(size)
-      @failed = Set({S, Int32}).new
-      # Scratch space for `chain?`.
-      @order = Array(Int32).new(size, 0)
-      @low = Array(Int32).new(size, 0)
-      @counter = 0
+      # One buffer of candidate moves per depth of the search.
+      @moves = Array(Array(Int32)).new(size) { Array(Int32).new }
     end
 
-    def route(start : Int32) : Array(Int32)?
-      unvisited = @single.reduce(@empty) { |set, one| set | one } ^ @single[start]
-      @found << start
-      extend_from(start, unvisited) ? @found : nil
+    def run(start : Int32) : Array(Int32)?
+      visit(start)
+      extend_path(start) ? @path : nil
     end
 
-    private def extend_from(here : Int32, unvisited : S) : Bool
-      return true if unvisited == @empty
+    private def visit(node : Int32) : Nil
+      @visited[node] = true
+      @path << node
+      @graph[node].each { |other| @free[other] -= 1 }
+    end
 
-      key = {unvisited, here}
-      return false if @failed.includes?(key)
+    private def unvisit(node : Int32) : Nil
+      @visited[node] = false
+      @path.pop
+      @graph[node].each { |other| @free[other] += 1 }
+    end
 
-      if chain?(here, unvisited)
-        moves = [] of {Int32, Int32}
-        Bits.each(@adjacent[here] & unvisited) do |to|
-          moves << {Bits.count(@adjacent[to] & unvisited), to}
-        end
-        moves.unstable_sort!
+    private def extend_path(current : Int32) : Bool
+      return true if @path.size == @graph.size
+      return false unless completable?(current)
 
-        moves.each do |(_, to)|
-          @found << to
-          return true if extend_from(to, unvisited ^ @single[to])
-          @found.pop
-        end
+      # Try the most constrained neighbours first (Warnsdorff's rule).
+      moves = @moves[@path.size - 1]
+      moves.clear
+      @graph[current].each { |other| moves << other unless @visited[other] }
+      moves.unstable_sort_by! { |other| {@free[other], other} }
+
+      moves.each do |other|
+        visit(other)
+        return true if extend_path(other)
+        unvisit(other)
       end
-
-      @failed << key if @failed.size < MEMO_LIMIT
       false
     end
 
-    # A necessary condition for a route from `here` through all of `unvisited`:
-    # those regions are all reachable, and their biconnected blocks form a
-    # single chain with `here` at one end. A route cannot return through a cut
-    # vertex, so any branching in the tree of blocks strands some region.
-    private def chain?(here : Int32, unvisited : S) : Bool
-      @order.fill(0)
-      @counter = 0
-      scope = unvisited | @single[here]
-      return false if visit(here, scope) < 0
-      @counter == Bits.count(scope)
+    # A necessary condition for the path to be completable from `current`.
+    #
+    # Split the graph of `current` plus the unvisited regions into biconnected
+    # blocks. A path cannot return through a cut vertex, so starting at
+    # `current` it can finish only one branch of the block tree. Therefore
+    # every unvisited region must be reachable, and the block tree must have at
+    # most one leaf away from `current`. This covers dead ends too: two
+    # regions with only one way in are two leaves.
+    private def completable?(current : Int32) : Bool
+      @base = @clock
+      @leaves = 0
+      explore(current)
+      @leaves <= 1 && @clock - @base == @graph.size - @path.size + 1
     end
 
-    # Tarjan's articulation point search. Returns the number of blocks hanging
-    # below the still-open block of `v`, or -1 once the blocks cannot be a chain.
-    private def visit(v : Int32, scope : S) : Int32
-      @counter += 1
-      @order[v] = @low[v] = @counter
-      closed = 0 # blocks that hang from v itself
-      open = 0   # blocks that hang from other members of v's open block
+    # Tarjan's depth-first search. Returns the earliest discovery number
+    # reachable from the subtree of `node`.
+    private def explore(node : Int32) : Int64
+      low = order = @discovered[node] = (@clock += 1)
 
-      Bits.each(@adjacent[v] & scope) do |w|
-        if @order[w] == 0
-          below = visit(w, scope)
-          return -1 if below < 0
-
-          if @low[w] >= @order[v]
-            closed += 1
-          else
-            open += below
-            @low[v] = Math.min(@low[v], @low[w])
-          end
-        else
-          @low[v] = Math.min(@low[v], @order[w])
+      @graph[node].each do |other|
+        seen = @discovered[other]
+        if seen > @base
+          low = seen if seen < low
+        elsif !@visited[other]
+          before = @leaves
+          reach = explore(other)
+          # `node` cuts off this subtree. It is a leaf block if nothing was
+          # cut off further down.
+          @leaves += 1 if reach >= order && @leaves == before
+          low = reach if reach < low
         end
       end
 
-      closed + open > 1 ? -1 : closed + open
+      low
     end
   end
 end

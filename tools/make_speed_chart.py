@@ -6,7 +6,7 @@ the Claude table in the README."""
 import math, sys
 out = sys.argv[1]
 # language: (hand-written ms, Claude ms); listed fastest hand-written first, as in the README
-D = [("C++", 2.5, 0.0194), ("Dart", 9.1, 0.0230), ("C#", 12.6, 0.0751), ("Crystal", 13.1, 0.0144), ("Scala", 13.4, 0.0802),
+D = [("C++", 2.5, 0.0194), ("Dart", 9.1, 0.0230), ("C#", 12.6, 0.0751), ("Crystal", 13.1, 0.0213), ("Scala", 13.4, 0.0802),
      ("TypeScript", 14.5, 0.0602), ("Java", 28, 0.0461), ("Rust", 32.5, 0.0173), ("Go", 32.6, 0.0148), ("Ruby", 36.1, 0.1005),
      ("Elixir", 37.8, 0.5240), ("Haskell", 38, 0.2264), ("Python", 74.9, 1.2262)]
 BLUE, ORANGE = "#1c68c8", "#f47230"
