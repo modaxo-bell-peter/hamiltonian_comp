@@ -1,11 +1,12 @@
 # hamiltonian_comp: Performance versus Clarity
 
-**In short:** some years ago I wrote a Hamiltonian-path search in 13 programming languages, to compare
-speed with the amount of code.  This month I asked Claude to solve the same problem from scratch in
-each of those languages.  Claude's solutions ran between about 60 and 2,200 times faster than mine, on
-a larger problem (49 regions rather than 32), and cost about 30 cents in tokens per language.  They did
-it with a guided search, pruning and integer ids for the states, none of which my benchmarked versions
-used, and those choices mattered more than the language.
+**In short:** many years ago my colleagues and I wrote a Hamiltonian-path search in 13 programming
+languages, to compare speed with the amount of code.  This month I asked Claude to solve the same
+problem from scratch in each of those languages.  Claude's solutions ran between about 60 and
+2,200 times faster than mine, on a larger problem (49 regions rather than 32), and cost about
+30 cents in tokens per language.  They did it with a guided search, pruning and integer ids for
+the states, none of which my benchmarked versions used, and those choices mattered more than the
+language.
 
 # Introduction
 
@@ -17,30 +18,30 @@ to implement a simplified
 version of the travelling salesman problem: finding a
 [Hamiltonian path](https://en.wikipedia.org/wiki/Hamiltonian_path). A Hamiltonian
 path is a path in an undirected graph that visits all nodes exactly once.
-For the programming competition, participants used Ruby which was popular
+For the programming competition, participants used Ruby, which was popular
 at the time (particularly with me).
 
 The challenge was to identify a Hamiltonian path that starts in Washington,
-DC and visits the 48 states of the contiguous United States.
-The journey is only allowed to travel between neighbouring states. 
-To simplify the description I promoted WDC to a state in the following
-description, so the journey covers 49 regions. The Ruby version was too slow for
+DC, and visits the 48 states of the contiguous United States.
+The journey is only allowed to travel between neighbouring states.
+To simplify things, I promoted WDC to a state, so the journey covers 49
+regions. The Ruby version was too slow for
 that, so the hand-written versions search only the 32 eastern states.
 
 I used this as the starting point for an exploration of different programming
 languages. I was interested in comparing expressiveness of language versus
 execution speed.  This December 2026 I used my Christmas break to revisit
 the original hand-crafted solutions and rerun the speed checks. But I also
-used it as an opportunity, to see how Claude would tackle exactly the same
-problem.
+used it as an opportunity to see how Claude would tackle the same problem,
+this time with all 49 regions.
 
 I start this essay with the results of my revisit. After that I explore
 how Claude tackled it. I then muse over the strengths and weaknesses of
 the Claude-based code versus my handcrafted code.
 
-# The Handcrafted Solutions
+# The handcrafted solutions
 
-## The original Ruby Implementation
+## The original Ruby implementation
 
 The original Ruby program does an exhaustive search with backtracking. It tries
 every possible route until it finds one that visits all 32 eastern states exactly
@@ -51,22 +52,21 @@ the index being the state and the value being an array of states that border the
 indexed state. In my original implementation, this map was stored as a constant
 in the source code.
 
-The search uses two key structures: @unvisited and @journey are two arrays. The
+The search uses two key structures, two arrays called @unvisited and @journey. The
 algorithm recursively searches for a path. If it has reached a state, and the
 @unvisited array is empty, it prints the results and returns true, returning all
-the way up to the original invocation. If no neighbours are unvisited and having
-already checked that there are still states to visit, it identifies the current
+the way up to the original invocation. If there are still states to visit but none of
+the current state's neighbours is unvisited, it identifies the current
 journey as a dead end, and returns false. Assuming some neighbours are
 unvisited, it tries each of them recursively to find the path.
 
 If a path exists, it will eventually find it. One interesting side observation was
-that the Ruby code was so slow, that it couldn't find a solution in a reasonable
-time for all 49 states. So I reduced the problem to
-the 32 eastern states.
+that the Ruby code was so slow that it couldn't find a solution in a reasonable
+time for all 49 regions, which is why it searches only the 32 eastern states.
 
-## The other Language Implementations
+## The other language implementations
 
-After Ruby, I and some colleagues implemented various versions of the original algorithm:
+After Ruby, my colleagues and I implemented various versions of the original algorithm:
 
 - **Crystal**, given its similarity to Ruby, is almost identical.
 - **Go and Dart** implement the same basic algorithm using equivalent language constructs
@@ -80,7 +80,7 @@ After Ruby, I and some colleagues implemented various versions of the original a
   Elixir passes both a journey and an unvisited list. Scala keeps an immutable set of visited
   states and links nodes to each other directly.
 - **Haskell** deletes the current state from the graph on each step. A neighbour lookup returns
-  Nothing if it's already visited. Laziness gives the early exit, and the path comes out reversed. 
+  `Nothing` if it's already visited. Laziness gives the early exit, and the path comes out reversed.
 
 No explicit attempt was made to make the algorithm multi-threaded. Some languages do inherently
 include a degree of multi-threaded behaviour, for instance by having the garbage collector run in
@@ -115,7 +115,7 @@ idle JetBrains Toolbox.  These are the versions used, with the date each was rel
 
 Measuring expressiveness is really difficult as it includes
 personal preferences.  I therefore chose lines of code as a proxy. I accept this
-is an indirect and somewhat flawed measure of that. 
+is an indirect and somewhat flawed measure of that.
 
 The figure is the number of lines of code counted by [tokei](https://github.com/XAMPPRocky/tokei)
 (version 15.0), added up over the source files required to build and execute the
@@ -132,9 +132,9 @@ search is repeated many times and the figure is the steady-state mean after
 warm-up: for Java (Spring) and C# the mean of the last 5 of 30 runs; for pure Java
 the program's own average of 10 runs after 30 warm-up runs; for Scala the mean of 5
 runs after 30 warm-up runs; for Dart (run with `dart run`) the mean of the last
-20 of 30 runs.  Ruby (run with `ruby --yjit`, which enables its JIT compiler) runs the search 20 times and the figure is the
-mean of all 20.  The first run in a process is usually a little slower than
-the rest while the CPU speeds up.
+20 of 30 runs.  Ruby (run with `ruby --yjit`, which enables its JIT compiler) runs the search
+20 times and the figure is the mean of all 20.  The first run in a process is usually a little
+slower than the rest while the CPU speeds up.
 
 And here are the results:
 
@@ -144,8 +144,8 @@ The chart plots execution time (log scale) against lines of code as counted by
 tokei, for the December 2026 run.  The same data as a table, fastest first:
 
 | Language        | Speed (ms) | Lines of code | Notes on measurement approach |
-|-----------------|-----------:|--------------:|------:|
-| C++             |        2.5 |           217 |mean of three invocations of five runs each (individual runs ranged from 1.1 to 4.4ms) |
+|-----------------|-----------:|--------------:|:------|
+| C++             |        2.5 |           217 |mean of three invocations of five runs each (individual runs ranged from 1.1 to 4.4 ms) |
 | Dart            |        9.1 |           114 |       |
 | C#              |       12.6 |           130 |       |
 | Crystal         |       13.1 |           101 |       |
@@ -156,7 +156,7 @@ tokei, for the December 2026 run.  The same data as a table, fastest first:
 | Go              |       32.6 |           113 |       |
 | Ruby (YJIT)     |       36.1 |            95 |run with `ruby --yjit`; mean of three invocations of 20 runs each |
 | Elixir          |       37.8 |            96 |       |
-| Haskell         |         38 |            96 |`timeit` reports CPU time in steps of 10ms |
+| Haskell         |         38 |            96 |Haskell's `timeit` library reports CPU time in steps of 10 ms |
 | Java (Spring)   |       43.2 |           125 |       |
 | Python          |       74.9 |            84 |       |
 
@@ -165,29 +165,31 @@ significant between Python, TypeScript, Ruby, Crystal, Elixir and Go.
 
 Overall execution speed falls into four clusters:
 
-- C++ way out ahead at around 2.5ms
-- A fast group between 9 and 14ms: Dart, C#, Crystal, Scala and TypeScript
-- A middle group between 28 and 43ms: pure Java, Rust, Go, Ruby, Elixir, Haskell and Java (Spring)
-- Python right at the back, at 75ms
+- C++ way out ahead at around 2.5 ms
+- A fast group between 9 and 14 ms: Dart, C#, Crystal, Scala and TypeScript
+- A middle group between 28 and 43 ms: pure Java, Rust, Go, Ruby, Elixir, Haskell and Java (Spring)
+- Python right at the back, at 75 ms
 
 I was not surprised by the speeds of C++ or Python. It was what I was expecting. I was
-surprised at the speeds of the second group, particularly when compared to Rust and Go.
+surprised at the speeds of the fast group, particularly when compared to Rust and Go.
 
-I investigated Rust and Go (the variants are in [`experiments/`](experiments/)). The search makes 253,112 recursive calls, and nearly all the time goes on
-handling the state names as strings: hashing them in Go, and hashing and scanning them in Rust. In scratch
-copies I replaced the strings with integer ids and a flat array of booleans, keeping the same algorithm
-and the same search order. Go dropped from about 32ms to about 1ms, and Rust from about 35ms to about
-1.5ms, level with or faster than my C++ (2.5ms).  Dart, C# and TypeScript also use strings, so I don't know why
-theirs cost less. I suspect their runtimes can compare strings by reference, but I haven't tested that. 
+I investigated Rust and Go (the variants are in [`experiments/`](experiments/)). The search
+makes 253,112 recursive calls, and nearly all the time goes on handling the state names as
+strings: hashing them in Go, and hashing and scanning them in Rust. In scratch copies I replaced
+the strings with integer ids and a flat array of booleans, keeping the same algorithm and the same
+search order. Go dropped from about 32 ms to about 1 ms, and Rust from about 32 ms to about 1.5 ms,
+level with or faster than my C++ (2.5 ms).  Dart, C# and TypeScript also use strings, so I don't
+know why theirs cost less. I suspect their runtimes can compare strings by reference, but I
+haven't tested that.
 
 # Claude writing each version from scratch
 
-## How I tasked Claude 
+## How I tasked Claude
 
-The sessions used Claude Sonnet 5.6, each run headless from the command line with the same prompt and
-no further help from me.  I gave individual Claude sessions the task of writing for a specific language its own implementation
-of the Hamiltonian path, although I did not mention Hamiltonian explicitly.  All implementations
-read the map as the same JSON file.
+The sessions used Claude Sonnet 5.6, each run headless from the command line with the same prompt
+and no further help from me.  Each session was asked to write, in one specific language, its own
+implementation of a search for a Hamiltonian path, although I did not mention the word Hamiltonian.
+All implementations read the map from the same JSON file.
 
 This is a different problem from the one measured above: the route must visit all 49 regions (the 48 states plus DC),
 not just the 32 eastern ones.  I did not state whether the application should exploit multi-threading
@@ -204,7 +206,7 @@ millisecond. Python, at 1.23 ms, is the exception.
 
 So Claude has done a much better job than I did.
 
-## How do the different Claude implementations compare
+## How do the different Claude implementations compare?
 
 Here is the equivalent scatter plot for Claude's programs:
 
@@ -254,12 +256,12 @@ The results are much more in line with what I would expect:
   Ruby ran with its YJIT compiler switched on, as did my hand-written Ruby in the first table,
   so the two Ruby figures are comparable.
 - Haskell, although natively compiled, is slower at 0.23 ms, and Elixir slower still at 0.52 ms (see below).
-- Interpreted Python is the slowest, at 1.2 ms
+- Interpreted Python is the slowest, at 1.2 ms.
 - Elixir was the only session to add concurrency unasked. By default it races as many search tasks as
   there are scheduler threads (8 here), each with a different seed, and takes the first answer.
   That may account for part of its 0.52 ms.
 
-The two standout languages in terms of LoCs are Ruby and Scala. Comparing the Ruby code to the Go
+The two standout languages in terms of lines of code are Ruby and Scala. Comparing the Ruby code to the Go
 code, the Ruby code is if anything slightly more complex (it uses memoisation to avoid searching
 the same path again). So the shorter code is a genuine advantage of the language.
 
@@ -271,7 +273,7 @@ Ruby and Python, at about 10,500, clearly stand apart.
 
 ## What of the elegance of the code
 
-The chart shows the two line-count columns side by side.  The blue part of each bar is the hand-written solution, and the orange part is how much longer Claude's is.
+The chart shows the two line-count columns side by side.  The blue part of each bar is the hand-written solution, and the orange part is how much longer Claude's is (teal for C++, where Claude's is shorter).
 
 ![Bar chart of hand-written and Claude-written lines of code for each language](./loc_comparison.png)
 

@@ -74,9 +74,9 @@
 <path d="M298.6 430.0 H481.8 Q485.8 430.0 485.8 434.0 V448.0 Q485.8 452.0 481.8 452.0 H298.6 Z" fill="#f47230"><title>Python: Claude 173 lines (+89)</title></path>
 <text x="289.6" y="446.0" font-size="13" font-weight="700" text-anchor="end" fill="#ffffff">84</text>
 <text x="493.8" y="446.0" font-size="13" fill="#191919"><tspan font-weight="700">173</tspan><tspan fill="#666666">  (+89)</tspan></text>
-<text x="108" y="480.0" font-size="14" text-anchor="end" fill="#191919">Typescript</text>
-<rect x="120.0" y="464.0" width="242.1" height="22" fill="#1c68c8"><title>Typescript: hand-written 115 lines</title></rect>
-<path d="M364.1 464.0 H479.7 Q483.7 464.0 483.7 468.0 V482.0 Q483.7 486.0 479.7 486.0 H364.1 Z" fill="#f47230"><title>Typescript: Claude 172 lines (+57)</title></path>
+<text x="108" y="480.0" font-size="14" text-anchor="end" fill="#191919">TypeScript</text>
+<rect x="120.0" y="464.0" width="242.1" height="22" fill="#1c68c8"><title>TypeScript: hand-written 115 lines</title></rect>
+<path d="M364.1 464.0 H479.7 Q483.7 464.0 483.7 468.0 V482.0 Q483.7 486.0 479.7 486.0 H364.1 Z" fill="#f47230"><title>TypeScript: Claude 172 lines (+57)</title></path>
 <text x="355.1" y="480.0" font-size="13" font-weight="700" text-anchor="end" fill="#ffffff">115</text>
 <text x="491.7" y="480.0" font-size="13" fill="#191919"><tspan font-weight="700">172</tspan><tspan fill="#666666">  (+57)</tspan></text>
 <text x="108" y="514.0" font-size="14" text-anchor="end" fill="#191919">Scala</text>

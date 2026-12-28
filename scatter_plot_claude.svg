@@ -58,8 +58,8 @@
 <text x="466.5" y="456.9" font-size="14" text-anchor="start" fill="#191919">Ruby</text>
 <g><title>C#: 0.0751 ms, 200 lines</title><rect x="400.4" y="339.3" width="11" height="11" rx="1.5" fill="#f47230"/></g>
 <text x="419.9" y="349.8" font-size="14" text-anchor="start" fill="#191919">C#</text>
-<g><title>Typescript: 0.058 ms, 172 lines</title><rect x="359.2" y="382.8" width="11" height="11" rx="1.5" fill="#f47230"/></g>
-<text x="378.7" y="393.3" font-size="14" text-anchor="start" fill="#191919">Typescript</text>
+<g><title>TypeScript: 0.058 ms, 172 lines</title><rect x="359.2" y="382.8" width="11" height="11" rx="1.5" fill="#f47230"/></g>
+<text x="378.7" y="393.3" font-size="14" text-anchor="start" fill="#191919">TypeScript</text>
 <g><title>Haskell: 0.2264 ms, 173 lines</title><circle cx="582.1" cy="386.7" r="6" fill="#257de0"/></g>
 <text x="582.1" y="370.7" font-size="14" text-anchor="middle" fill="#191919">Haskell</text>
 <g><title>Elixir: 0.524 ms, 174 lines</title><rect x="710.6" y="379.7" width="11" height="11" rx="1.5" fill="#f47230"/></g>

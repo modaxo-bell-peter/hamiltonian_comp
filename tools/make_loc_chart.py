@@ -7,7 +7,7 @@ out = sys.argv[1]
 # language: (hand-written lines, Claude's solution lines)
 D = {"C++": (217, 187), "C#": (130, 200), "Crystal": (101, 197), "Dart": (114, 206), "Elixir": (96, 174),
      "Go": (113, 204), "Haskell": (96, 173), "Java": (123, 339), "Python": (84, 173), "Ruby": (95, 131),
-     "Rust": (122, 320), "Scala": (90, 138), "Typescript": (115, 172)}
+     "Rust": (122, 320), "Scala": (90, 138), "TypeScript": (115, 172)}
 rows = sorted(D.items(), key=lambda kv: -kv[1][1])          # longest Claude solution at the top
 BLUE, ORANGE, TEAL = "#1c68c8", "#f47230", "#00b894"      # blue darkened from the scatter chart's #257de0 so white labels reach 5.4:1
 INK, INK2, GRID, AXIS = "#191919", "#666666", "#e6e6e6", "#b8b8b8"
