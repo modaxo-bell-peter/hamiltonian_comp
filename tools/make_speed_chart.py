@@ -50,7 +50,7 @@ for i, (name, hand, claude) in enumerate(D):
         a(f'<text x="{x1+6:.1f}" y="{yy+BH-1.5:.1f}" font-size="12" fill="{INK}">{fmt(v, k == 1)}</text>')
 fn = ["Hand-written: the 32 eastern states with the map in the code, a simple depth-first search, timed as described in the Execution section.",
       "Claude: all 49 regions read from a file, a guided search; the median of 1000 runs, so the smallest times are approximate.",
-      "Java is the pure Java version; Ruby ran with YJIT. Intel Core Ultra 7 256V, December 2026. The gap mixes algorithm and problem size."]
+      "Ruby ran with YJIT. Intel Core Ultra 7 256V, December 2026. The gap mixes algorithm and problem size."]
 for k, t in enumerate(fn):
     a(f'<text x="{L-36}" y="{bottom+72+k*18}" font-size="12" fill="{INK2}">{t}</text>')
 a('</svg>')

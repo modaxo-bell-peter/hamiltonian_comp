@@ -91,5 +91,5 @@
 <text x="402.9" y="548.0" font-size="13" fill="#191919"><tspan font-weight="700">130</tspan><tspan fill="#666666">  (+29)</tspan></text>
 <text x="84" y="632" font-size="12" fill="#666666">Hand-written: the 32-state problem with the map in the code, and no file loading, tests or threading.</text>
 <text x="84" y="650" font-size="12" fill="#666666">Claude: all 49 regions, reading the map from a file, with a command line. Its counts leave out the JSON loader, tests and build files.</text>
-<text x="84" y="668" font-size="12" fill="#666666">Java is the pure Java version. In the C++ row, the number in the teal part is the hand-written length. December 2026.</text>
+<text x="84" y="668" font-size="12" fill="#666666">In the C++ row, the number in the teal part is the hand-written length. December 2026.</text>
 </svg>

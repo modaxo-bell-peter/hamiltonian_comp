@@ -93,5 +93,5 @@
 <text x="501.9" y="629.5" font-size="12" fill="#191919">1.226</text>
 <text x="84" y="710" font-size="12" fill="#666666">Hand-written: the 32 eastern states with the map in the code, a simple depth-first search, timed as described in the Execution section.</text>
 <text x="84" y="728" font-size="12" fill="#666666">Claude: all 49 regions read from a file, a guided search; the median of 1000 runs, so the smallest times are approximate.</text>
-<text x="84" y="746" font-size="12" fill="#666666">Java is the pure Java version; Ruby ran with YJIT. Intel Core Ultra 7 256V, December 2026. The gap mixes algorithm and problem size.</text>
+<text x="84" y="746" font-size="12" fill="#666666">Ruby ran with YJIT. Intel Core Ultra 7 256V, December 2026. The gap mixes algorithm and problem size.</text>
 </svg>

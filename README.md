@@ -1,21 +1,10 @@
-# hamiltonian_comp: Performance versus Clarity
-
-**In short:** many years ago my colleagues and I wrote a Hamiltonian-path search in 13 programming
-languages, to compare speed with the amount of code.  This month I asked Claude to solve the same
-problem from scratch in each of those languages.  Claude's solutions ran between about 60 and
-2,200 times faster than mine, on a larger problem (49 regions rather than 32), and cost about
-30 cents in tokens per language.  They did it with a guided search, pruning and integer ids for
-the states, none of which my benchmarked versions used, and those choices mattered more than the
-language.
-
 # Introduction
 
 Many years ago, I helped to organise a development conference within our
 company. Someone suggested we have some sort of programming competition.
 Given that so much of what Modaxo does is around solving various versions of
-the travelling salesman problem, I gave participants the opportunity
-to implement a simplified
-version of the travelling salesman problem: finding a
+the travelling salesman problem, I gave participants the opportunity to
+implement a simplified version: finding a
 [Hamiltonian path](https://en.wikipedia.org/wiki/Hamiltonian_path). A Hamiltonian
 path is a path in an undirected graph that visits all nodes exactly once.
 For the programming competition, participants used Ruby, which was popular
@@ -26,20 +15,21 @@ DC, and visits the 48 states of the contiguous United States.
 The journey is only allowed to travel between neighbouring states.
 To simplify things, I promoted WDC to a state, so the journey covers 49
 regions. The Ruby version was too slow for
-that, so the hand-written versions search only the 32 eastern states.
+that, so the original challenge was to search for a route through the 32
+eastern states.
 
 I used this as the starting point for an exploration of different programming
 languages. I was interested in comparing expressiveness of language versus
 execution speed.  This December 2026 I used my Christmas break to revisit
-the original hand-crafted solutions and rerun the speed checks. But I also
+the original hand-written solutions and rerun the speed checks. But I also
 used it as an opportunity to see how Claude would tackle the same problem,
 this time with all 49 regions.
 
 I start this essay with the results of my revisit. After that I explore
 how Claude tackled it. I then muse over the strengths and weaknesses of
-the Claude-based code versus my handcrafted code.
+the Claude-based code versus my hand-written code.
 
-# The handcrafted solutions
+# The hand-written solutions
 
 ## The original Ruby implementation
 
@@ -52,9 +42,9 @@ the index being the state and the value being an array of states that border the
 indexed state. In my original implementation, this map was stored as a constant
 in the source code.
 
-The search uses two key structures, two arrays called @unvisited and @journey. The
+The search uses two key structures, two arrays called `@unvisited` and `@journey`. The
 algorithm recursively searches for a path. If it has reached a state, and the
-@unvisited array is empty, it prints the results and returns true, returning all
+`@unvisited` array is empty, it prints the results and returns true, returning all
 the way up to the original invocation. If there are still states to visit but none of
 the current state's neighbours is unvisited, it identifies the current
 journey as a dead end, and returns false. Assuming some neighbours are
@@ -87,6 +77,8 @@ include a degree of multi-threaded behaviour, for instance by having the garbage
 its own thread.
 
 # Results
+
+## How it was measured
 
 This round of measurements was taken in December 2026 on a Dell XPS 13 (9350)
 with an Intel Core Ultra 7 256V (8 cores) and 16 GB of memory, running
@@ -129,7 +121,7 @@ For most
 languages the code was executed 5 times and the figure reported is the
 mean.  For the programs that run a warm-up phase (Java, C#, Dart and Scala) the
 search is repeated many times and the figure is the steady-state mean after
-warm-up: for Java (Spring) and C# the mean of the last 5 of 30 runs; for pure Java
+warm-up: for C# the mean of the last 5 of 30 runs; for Java
 the program's own average of 10 runs after 30 warm-up runs; for Scala the mean of 5
 runs after 30 warm-up runs; for Dart (run with `dart run`) the mean of the last
 20 of 30 runs.  Ruby (run with `ruby --yjit`, which enables its JIT compiler) runs the search
@@ -151,13 +143,12 @@ tokei, for the December 2026 run.  The same data as a table, fastest first:
 | Crystal         |       13.1 |           101 |       |
 | Scala           |       13.4 |            90 |       |
 | TypeScript      |       14.5 |           115 |Node 26.15.1; mean of nine invocations of five runs each.  Node 23.11.0 gave the same within noise |
-| Java (pure)     |         28 |           123 |       |
+| Java            |         28 |           123 |       |
 | Rust            |       32.5 |           122 |       |
 | Go              |       32.6 |           113 |       |
 | Ruby (YJIT)     |       36.1 |            95 |run with `ruby --yjit`; mean of three invocations of 20 runs each |
 | Elixir          |       37.8 |            96 |       |
 | Haskell         |         38 |            96 |Haskell's `timeit` library reports CPU time in steps of 10 ms |
-| Java (Spring)   |       43.2 |           125 |       |
 | Python          |       74.9 |            84 |       |
 
 What surprises me is that the difference in measured lines of code is not more
@@ -167,20 +158,19 @@ Overall execution speed falls into four clusters:
 
 - C++ way out ahead at around 2.5 ms
 - A fast group between 9 and 15 ms: Dart, C#, Crystal, Scala and TypeScript
-- A middle group between 28 and 43 ms: pure Java, Rust, Go, Ruby, Elixir, Haskell and Java (Spring)
+- A middle group between 28 and 38 ms: Java, Rust, Go, Ruby, Elixir and Haskell
 - Python right at the back, at 75 ms
 
-I was not surprised by the speeds of C++ or Python. It was what I was expecting. I was
+I was not surprised by the speeds of C++ or Python. That was what I was expecting. I was
 surprised at the speeds of the fast group, particularly when compared to Rust and Go.
 
-I investigated Rust and Go (the variants are in [`experiments/`](experiments/)). The search
+I investigated why Rust and Go were so much slower than the fast group.  The search
 makes 253,112 recursive calls, and nearly all the time goes on handling the state names as
-strings: hashing them in Go, and hashing and scanning them in Rust. In scratch copies I replaced
+strings: hashing them in Go, and hashing and scanning them in Rust. I replaced
 the strings with integer ids and a flat array of booleans, keeping the same algorithm and the same
 search order. Go dropped from about 32 ms to about 1 ms, and Rust from about 32 ms to about 1.5 ms,
-level with or faster than my C++ (2.5 ms).  Dart, C# and TypeScript also use strings, so I don't
-know why theirs cost less. I suspect their runtimes can compare strings by reference, but I
-haven't tested that.
+level with or faster than my C++ (2.5 ms).  Dart, C# and TypeScript also use strings, so it's not
+obvious why Rust's and Go's use of strings slows them down so much.
 
 # Claude writing each version from scratch
 
@@ -191,9 +181,9 @@ and no further help from me.  Each session was asked to write, in one specific l
 implementation of a search for a Hamiltonian path, although I did not mention the word Hamiltonian.
 All implementations read the map from the same JSON file.
 
-This is a different problem from the one measured above: the route must visit all 49 regions (the 48 states plus DC),
-not just the 32 eastern ones.  I did not state whether the application should exploit multi-threading
-but left that to Claude to decide.
+This is a different problem from the one measured above: the route must visit all 49 regions
+(the 48 states plus DC), not just the 32 eastern ones.  I did not state whether the application
+should exploit multi-threading but left that to Claude to decide.
 
 Nearly every session reached the same approach without being told.  Ten of the thirteen (C++, Crystal, Dart, Go,
 Haskell, Java, Python, Ruby, Scala and TypeScript) name Warnsdorff's rule in their code or comments.
@@ -232,9 +222,11 @@ Explanation of the columns:
 - **Output tokens** and **cost** are what the session generated and what it cost, taken from the transcript.  Cost includes
   reading the same context repeatedly, so the output tokens are the better measure of effort.  The thirteen sessions
   together produced 199,267 output tokens, cost $4.06 and took 24 minutes.
-- **Claude's solution lines** are the lines of code (counted with tokei, as above) in the files that find the route and run the
-  program.  They leave out the code that reads and validates the JSON, the tests and the build files.  **Hand-written lines** are
-  the figures from the first results table (for Java, the pure Java version; Spring is 125).  They are not like for like: the hand-written
+- **Claude's solution lines** are the lines of code (counted with tokei, as above) in the files that find
+  the route and run the program.  They leave out the code that reads and validates the JSON, the tests
+  and the build files.
+- **Hand-written lines** are
+  the figures from the first results table.  They are not like for like: the hand-written
   versions solve the 32-state problem, with the map in the code, and have no file loading or tests (some take a start state on the
   command line), so Claude's versions do more work for their lines.
 - **Median** is the median over three invocations of `./run.sh`, each of which reports its own median of 1000 runs of the
@@ -261,22 +253,24 @@ The results are much more in line with what I would expect:
   there are scheduler threads (8 here), each with a different seed, and takes the first answer.
   That may account for part of its 0.52 ms.
 
-The three standout languages in terms of lines of code are Crystal, Ruby and Scala (130, 131 and 138 lines). Comparing the Ruby code to the Go
-code, the Ruby code is if anything slightly more complex (it uses memoisation to avoid searching
-the same path again). So the shorter code is a genuine advantage of the language.
+The three standout languages in terms of lines of code are Crystal, Ruby and Scala (130, 131 and
+138 lines). Comparing the Ruby code to the Go code, the Ruby code is if anything slightly more
+complex (it uses memoisation to avoid searching the same path again). So the shorter code is a genuine advantage of the language.
 
 In terms of token cost, Ruby and Python are the cheapest. Java is the most expensive, with C++ close behind.
 Each language was run once, so differences of a couple of thousand tokens are noise; only Ruby and Python, at
 about 10,500, clearly stand apart.
 
-One session needed a rerun. Crystal's first attempt hit a missing system library on my machine (libpcre2-dev),
+One session needed a rerun. Crystal's first attempt hit a missing system library on my machine,
 which caused a linker error and took several extra turns to diagnose, and used 19,591 output tokens. I installed
 the library and ran Crystal again, and the Crystal figures here are from the second run: 14,596 tokens, and a
 different, shorter solution. I did not rerun any other language.
 
 ## What of the elegance of the code
 
-The chart shows the two line-count columns side by side.  The blue part of each bar is the hand-written solution, and the orange part is how much longer Claude's is (teal for C++, where Claude's is shorter).
+The chart shows the two line-count columns side by side.  The blue part of each bar is the
+hand-written solution, and the orange part is how much longer Claude's is (teal for C++, where
+Claude's is shorter).
 
 ![Bar chart of hand-written and Claude-written lines of code for each language](./loc_comparison.png)
 
@@ -289,6 +283,8 @@ probably introduced a few extra classes to represent some of the concepts such a
 to represent a set. I also spotted a few places where I believe a Ruby iterator could have been used
 rather than a simple `while` loop.
 
+Does it matter? The generated code is correct and fast, so probably not.
+
 # Conclusions
 
 Claude did a better job than I did at constructing an algorithm. It used some concepts I was
@@ -296,4 +292,9 @@ not aware of. Claude's ability to come up with good implementations is not parti
 language dependent, although some languages are cheaper than others. If I was testing concepts
 I would ask Claude to use Python. For production, I would choose the language that fits my
 overall system architecture best.
+
+# Acknowledgements
+
+I'd like to thank my colleagues Neil Sherman and Mark Roe, and my former colleague Rich Riley for
+joining in the project and coding some of the languages.
 

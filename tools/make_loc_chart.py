@@ -53,7 +53,7 @@ for i, (name, (hand, claude)) in enumerate(rows):
         a(f'<text x="{x1+8:.1f}" y="{cy+5:.1f}" font-size="13" fill="{INK}"><tspan font-weight="700">{claude}</tspan><tspan fill="{INK2}">  (\u2212{hand-claude})</tspan></text>')
 fn = ["Hand-written: the 32-state problem with the map in the code, and no file loading, tests or threading.",
       "Claude: all 49 regions, reading the map from a file, with a command line. Its counts leave out the JSON loader, tests and build files.",
-      "Java is the pure Java version. In the C++ row, the number in the teal part is the hand-written length. December 2026."]
+      "In the C++ row, the number in the teal part is the hand-written length. December 2026."]
 for k, t in enumerate(fn):
     a(f'<text x="{L-36}" y="{bottom+72+k*18}" font-size="12" fill="{INK2}">{t}</text>')
 a('</svg>')
