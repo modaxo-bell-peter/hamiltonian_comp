@@ -6,7 +6,7 @@ Given that so much of what Modaxo does is around solving various versions of
 the travelling salesman problem, I gave participants the opportunity to
 implement a simplified version: finding a
 [Hamiltonian path](https://en.wikipedia.org/wiki/Hamiltonian_path). A Hamiltonian
-path is a path in an undirected graph that visits all nodes exactly once.
+path is a path in an un-directed graph that visits all nodes exactly once.
 For the programming competition, participants used Ruby, which was popular
 at the time (particularly with me).
 
@@ -28,15 +28,15 @@ I start this essay with the results of my revisit. After that I explore
 how Claude tackled it. I then muse over the strengths and weaknesses of
 the Claude-based code versus my hand-written code.
 
-# The hand-written solutions
+# The Hand-Written Solutions
 
-## The original Ruby implementation
+## The Original Ruby Implementation
 
 The original Ruby program does an exhaustive search with backtracking. It tries
 every possible route until it finds one that visits all 32 eastern states exactly
 once.
 
-States are captured using Ruby's symbol type. The map is stored as a hashmap with
+States are captured using Ruby's symbol type. The map is stored as a hash map with
 the index being the state and the value being an array of states that border the
 indexed state. In my original implementation, this map was stored as a constant
 in the source code.
@@ -201,6 +201,8 @@ Here is the equivalent scatter plot for Claude's programs:
 
 ![Scatter plot of run time against lines of code for the Claude-written solutions](./scatter_plot_claude.png)
 
+And here the results in table format sorted by median speed:
+
 | Language   | Output tokens | Cost ($) | Claude's solution lines | Hand-written lines | Median (ms) |
 |------------|--------------:|---------:|------------------------:|-------------------:|------------:|
 | C++        |        18,525 |     0.37 |                     187 |                217 |       0.019 |
@@ -228,9 +230,9 @@ Explanation of the columns:
   like: the hand-written versions solve the 32-state problem, with the map in the code, and have
   no file loading or tests (some take a start state on the command line), so Claude's versions
   do more work for their lines.
-- **Median** is the median over three invocations of `./run.sh`, each of which reports its own median of 1000 runs of the
+- **Median** is the median over three invocations, each of which reports its own median of 1000 runs of the
   route finder, on the same machine as above.  Ruby's `run.sh` runs `ruby --yjit`, as for the hand-written version.  The programs
-  as committed time 10 runs, as the task asked, and print two decimals.  I raised that to 1000 runs and four decimals in
+  time 10 runs, as the task asked, and print two decimals.  I raised that to 1000 runs and four decimals in
   scratch copies and changed nothing else, because ten runs include the JIT warm-up and two decimals are too coarse for times this
   small (Scala's median was 0.69 ms over 10 runs and 0.080 ms over 1000).  The raw figures are in
   [`results/timing_1000_runs.txt`](results/timing_1000_runs.txt).  Every route was checked
@@ -295,6 +297,6 @@ overall system architecture best.
 
 # Acknowledgements
 
-I'd like to thank my colleagues Neil Sherman and Mark Roe, and my former colleague Rich Riley for
+I'd like to thank my colleagues Neil Sherman and Mark Roe, and my former colleague Richard Riley for
 joining in the project and coding some of the languages.
 
