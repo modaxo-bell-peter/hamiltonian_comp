@@ -10,13 +10,12 @@ path is a path in an undirected graph that visits all nodes exactly once.
 For the programming competition, participants used Ruby, which was popular
 at the time (particularly with me).
 
-The challenge was to identify a Hamiltonian path that starts in Washington,
-DC, and visits the 48 states of the contiguous United States.
+The full problem is to identify a Hamiltonian path that starts in Washington,
+DC (WDC in the code), and visits the 48 states of the contiguous United States.
 The journey is only allowed to travel between neighbouring states.
 To simplify things, I promoted WDC to a state, so the journey covers 49
-regions. The Ruby version was too slow for
-that, so the original challenge was to search for a route through the 32
-eastern states.
+regions. The Ruby version was too slow for that, so the challenge as set, and
+every hand-written version here, covers only the 32 eastern states.
 
 I used this as the starting point for an exploration of different programming
 languages. I was interested in comparing expressiveness of language versus
@@ -117,8 +116,7 @@ a line holding only a closing brace counts.  Build files such as `pom.xml` are n
 counted, and the Elixir `.exc` file was counted as Elixir.  The hand-written versions were written
 by different people, so the line counts reflect personal style as well as the language.
 
-For most
-languages the code was executed 5 times and the figure reported is the
+For most languages the code was executed 5 times and the figure reported is the
 mean.  For the programs that run a warm-up phase (Java, C#, Dart and Scala) the
 search is repeated many times and the figure is the steady-state mean after
 warm-up: for C# the mean of the last 5 of 30 runs; for Java
@@ -185,10 +183,11 @@ This is a different problem from the one measured above: the route must visit al
 (the 48 states plus DC), not just the 32 eastern ones.  I did not state whether the application
 should exploit multi-threading but left that to Claude to decide.
 
-Nearly every session reached the same approach without being told.  Ten of the thirteen (C++, Crystal, Dart, Go,
-Haskell, Java, Python, Ruby, Scala and TypeScript) name Warnsdorff's rule in their code or comments.
-This rule, which I was not aware of, says to always try next the neighbour with the fewest unvisited
-neighbours. All thirteen mention dead-end or reachability checks.
+Nearly every session reached the same approach without being told.  Ten of the thirteen (C++,
+Crystal, Dart, Go, Haskell, Java, Python, Ruby, Scala and TypeScript) name Warnsdorff's rule in
+their code or comments.  This rule, which I was not aware of, says to always try next the
+neighbour with the fewest unvisited neighbours.  All thirteen mention dead-end or reachability
+checks.
 
 All of them also turn the state codes into small integers and track the visited states in a bit mask
 or a flat array.  Because the search is so well guided, twelve of the thirteen find a route in under a
@@ -225,10 +224,10 @@ Explanation of the columns:
 - **Claude's solution lines** are the lines of code (counted with tokei, as above) in the files that find
   the route and run the program.  They leave out the code that reads and validates the JSON, the tests
   and the build files.
-- **Hand-written lines** are
-  the figures from the first results table.  They are not like for like: the hand-written
-  versions solve the 32-state problem, with the map in the code, and have no file loading or tests (some take a start state on the
-  command line), so Claude's versions do more work for their lines.
+- **Hand-written lines** are the figures from the first results table.  They are not like for
+  like: the hand-written versions solve the 32-state problem, with the map in the code, and have
+  no file loading or tests (some take a start state on the command line), so Claude's versions
+  do more work for their lines.
 - **Median** is the median over three invocations of `./run.sh`, each of which reports its own median of 1000 runs of the
   route finder, on the same machine as above.  Ruby's `run.sh` runs `ruby --yjit`, as for the hand-written version.  The programs
   as committed time 10 runs, as the task asked, and print two decimals.  I raised that to 1000 runs and four decimals in
@@ -255,11 +254,12 @@ The results are much more in line with what I would expect:
 
 The three standout languages in terms of lines of code are Crystal, Ruby and Scala (130, 131 and
 138 lines). Comparing the Ruby code to the Go code, the Ruby code is if anything slightly more
-complex (it uses memoisation to avoid searching the same path again). So the shorter code is a genuine advantage of the language.
+complex (it uses memoisation to avoid searching the same path again). So the shorter code is a
+genuine advantage of the language.
 
 In terms of token cost, Ruby and Python are the cheapest. Java is the most expensive, with C++ close behind.
 Each language was run once, so differences of a couple of thousand tokens are noise; only Ruby and Python, at
-about 10,500, clearly stand apart.
+about 10,000 to 11,000, clearly stand apart.
 
 One session needed a rerun. Crystal's first attempt hit a missing system library on my machine,
 which caused a linker error and took several extra turns to diagnose, and used 19,591 output tokens. I installed
@@ -289,7 +289,7 @@ Does it matter? The generated code is correct and fast, so probably not.
 
 Claude did a better job than I did at constructing an algorithm. It used some concepts I was
 not aware of. Claude's ability to come up with good implementations is not particularly
-language dependent, although some languages are cheaper than others. If I was testing concepts
+language dependent, although Ruby and Python were the cheapest. If I was testing concepts
 I would ask Claude to use Python. For production, I would choose the language that fits my
 overall system architecture best.
 
